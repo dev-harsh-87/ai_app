@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
+import '../../features/auth/presentation/bloc/auth_state.dart';
+import '../../features/auth/presentation/pages/splash_page.dart';
+import '../../features/auth/presentation/pages/login_page.dart';
+import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/home/presentation/pages/main_page.dart';
+import '../../features/expenses/presentation/pages/add_expense_page.dart';
+import '../../features/expenses/presentation/pages/edit_expense_page.dart';
+import '../../features/expenses/presentation/pages/expense_list_page.dart';
+import '../../features/expenses/presentation/pages/expense_detail_page.dart';
+import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/analytics/presentation/pages/analytics_page.dart';
+
+class AppRouter {
+  static final GoRouter router = GoRouter(
+    initialLocation: '/splash',
+    redirect: (context, state) {
+      final authState = context.read<AuthBloc>().state;
+      final isLoggedIn = authState is AuthAuthenticated;
+      
+      // If user is not logged in and trying to access protected routes
+      if (!isLoggedIn && 
+          !state.matchedLocation.startsWith('/login') && 
+          !state.matchedLocation.startsWith('/register') &&
+          state.matchedLocation != '/splash') {
+        return '/login';
+      }
+      
+      // If user is logged in and trying to access auth routes
+      if (isLoggedIn && 
+          (state.matchedLocation.startsWith('/login') || 
+           state.matchedLocation.startsWith('/register') ||
+           state.matchedLocation == '/splash')) {
+        return '/home';
+      }
+      
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: '/home',
+        builder: (context, state) => const MainPage(),
+      ),
+      GoRoute(
+        path: '/add-expense',
+        builder: (context, state) => const AddExpensePage(),
+      ),
+      GoRoute(
+        path: '/edit-expense/:id',
+        builder: (context, state) {
+          final expenseId = state.pathParameters['id']!;
+          return EditExpensePage(expenseId: expenseId);
+        },
+      ),
+      GoRoute(
+        path: '/expenses',
+        builder: (context, state) => const ExpenseListPage(),
+      ),
+      GoRoute(
+        path: '/expense/:id',
+        builder: (context, state) {
+          final expenseId = state.pathParameters['id']!;
+          return ExpenseDetailPage(expenseId: expenseId);
+        },
+      ),
+      GoRoute(
+        path: '/analytics',
+        builder: (context, state) => const AnalyticsPage(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfilePage(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsPage(),
+      ),
+    ],
+  );
+}

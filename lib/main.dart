@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'firebase_options.dart';
+import 'core/theme/app_theme.dart';
+import 'core/router/app_router.dart';
+import 'features/auth/presentation/bloc/auth_bloc.dart';
+import 'features/expenses/presentation/bloc/expense_bloc.dart';
+import 'features/analytics/presentation/bloc/analytics_bloc.dart';
+import 'features/theme/presentation/bloc/theme_bloc.dart';
+import 'features/theme/presentation/bloc/theme_event.dart';
+import 'features/theme/presentation/bloc/theme_state.dart';
+import 'features/auth/presentation/bloc/auth_event.dart';
+
+import 'features/auth/data/repositories/auth_repository.dart';
+import 'features/expenses/data/repositories/expense_repository.dart';
+import 'features/analytics/data/repositories/analytics_repository.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Option 1: If you updated firebase_auth to 5.3.1+
+  // FirebaseAuth.instance.useAppLanguage();
+
+  // Option 2: If keeping firebase_auth 4.15.3
+  FirebaseAuth.instance.setLanguageCode('en');
+
+
+  // Initialize Firebase App Check
+  await FirebaseAppCheck.instance.activate(
+    // For development/debug builds
+    androidProvider: AndroidProvider.debug,
+    appleProvider: AppleProvider.debug,
+
+    // For production, change to:
+    // androidProvider: AndroidProvider.playIntegrity,
+    // appleProvider: AppleProvider.appAttest,
+  );
+
+  // Initialize SharedPreferences
+  final prefs = await SharedPreferences.getInstance();
+
+  runApp(ExpenseTrackerApp(prefs: prefs));
+}
+
+class ExpenseTrackerApp extends StatelessWidget {
+  final SharedPreferences prefs;
+
+  const ExpenseTrackerApp({
+    super.key,
+    required this.prefs,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider<AuthRepository>(
+          create: (context) => AuthRepository(),
+        ),
+        RepositoryProvider<ExpenseRepository>(
+          create: (context) => ExpenseRepository(),
+        ),
+        RepositoryProvider<AnalyticsRepository>(
+          create: (context) => AnalyticsRepository(),
+        ),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider<ThemeBloc>(
+            create: (context) => ThemeBloc(prefs: prefs)..add(ThemeInitialized()),
+          ),
+          BlocProvider<AuthBloc>(
+            create: (context) => AuthBloc(
+              authRepository: context.read<AuthRepository>(),
+            )..add(AuthCheckRequested()),
+          ),
+          BlocProvider<ExpenseBloc>(
+            create: (context) => ExpenseBloc(
+              expenseRepository: context.read<ExpenseRepository>(),
+            ),
+          ),
+          BlocProvider<AnalyticsBloc>(
+            create: (context) => AnalyticsBloc(
+              analyticsRepository: context.read<AnalyticsRepository>(),
+            ),
+          ),
+        ],
+        child: BlocBuilder<ThemeBloc, ThemeState>(
+          builder: (context, themeState) {
+            return MaterialApp.router(
+              title: 'Expense Tracker',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: themeState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+              routerConfig: AppRouter.router,
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
