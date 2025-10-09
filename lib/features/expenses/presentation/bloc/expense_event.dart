@@ -52,6 +52,13 @@ class ExpenseDeleteRequested extends ExpenseEvent {
   List<Object> get props => [expenseId];
 }
 
+class ExpenseDeleteAllRequested extends ExpenseEvent {
+  const ExpenseDeleteAllRequested();
+
+  @override
+  List<Object> get props => [];
+}
+
 class ExpenseGetRequested extends ExpenseEvent {
   final String expenseId;
 

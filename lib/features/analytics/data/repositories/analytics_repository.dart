@@ -53,12 +53,14 @@ class AnalyticsRepository {
           .where('userId', isEqualTo: _currentUserId)
           .get();
 
-      // Standardize to category totals for the period
       Map<String, double> categoryTotals = {};
       double totalAmount = 0;
 
       for (final doc in snapshot.docs) {
         final expense = ExpenseModel.fromFirestore(doc);
+        // Filter by date range for weekly expenses
+        if (expense.date.isBefore(startOfWeek) || expense.date.isAfter(endOfWeek)) continue;
+        
         categoryTotals[expense.category] =
             (categoryTotals[expense.category] ?? 0) + expense.amount;
         totalAmount += expense.amount;
@@ -90,6 +92,9 @@ class AnalyticsRepository {
 
       for (final doc in snapshot.docs) {
         final expense = ExpenseModel.fromFirestore(doc);
+        // Filter by date range for monthly expenses
+        if (expense.date.isBefore(startOfMonth) || expense.date.isAfter(endOfMonth)) continue;
+        
         categoryTotals[expense.category] =
             (categoryTotals[expense.category] ?? 0) + expense.amount;
         totalAmount += expense.amount;
@@ -116,12 +121,14 @@ class AnalyticsRepository {
           .where('userId', isEqualTo: _currentUserId)
           .get();
 
-      // Standardize to category totals for the period
       Map<String, double> categoryTotals = {};
       double totalAmount = 0;
 
       for (final doc in snapshot.docs) {
         final expense = ExpenseModel.fromFirestore(doc);
+        // Filter by date range for yearly expenses
+        if (expense.date.isBefore(startOfYear) || expense.date.isAfter(endOfYear)) continue;
+        
         categoryTotals[expense.category] =
             (categoryTotals[expense.category] ?? 0) + expense.amount;
         totalAmount += expense.amount;

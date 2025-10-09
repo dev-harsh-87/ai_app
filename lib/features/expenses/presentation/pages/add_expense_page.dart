@@ -1,6 +1,10 @@
+import 'dart:io';
+
+import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:intl/intl.dart';
 import '../bloc/expense_bloc.dart';
 import '../bloc/expense_state.dart';
@@ -21,13 +25,123 @@ class _AddExpensePageState extends State<AddExpensePage> {
   final _amountController = TextEditingController();
   
   String _selectedCategory = ExpenseCategory.categories.first;
+  String _selectedTransactionType = TransactionType.debit;
   DateTime _selectedDate = DateTime.now();
+
+  BannerAd? _bannerAd;
+  bool _isBannerLoaded = false;
+  bool _isLoadingAd = false;
+  int _loadAttempts = 0;
+  static const int _maxLoadAttempts = 3;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) {
+        _loadBannerAd();
+      }
+    });
+  }
+
+  void _loadBannerAd() {
+    if (_isLoadingAd || _loadAttempts >= _maxLoadAttempts) {
+      debugPrint('⚠️ Ad loading skipped. isLoading: $_isLoadingAd, attempts: $_loadAttempts');
+      return;
+    }
+
+    _isLoadingAd = true;
+    _loadAttempts++;
+
+    debugPrint('🔄 Loading banner ad... (Attempt $_loadAttempts/$_maxLoadAttempts)');
+
+    // Dispose previous ad if exists
+    _bannerAd?.dispose();
+
+    _bannerAd = BannerAd(
+      adUnitId: _getAdUnitId(),
+      size: AdSize.banner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (ad) {
+          debugPrint('✅ Banner Ad loaded successfully on attempt $_loadAttempts');
+          if (mounted) {
+            setState(() {
+              _isBannerLoaded = true;
+              _isLoadingAd = false;
+            });
+          }
+        },
+        onAdFailedToLoad: (ad, error) {
+          debugPrint('❌ Banner Ad failed to load (Attempt $_loadAttempts)');
+          debugPrint('Error Code: ${error.code} - ${_getErrorMessage(error.code)}');
+          debugPrint('Error Message: ${error.message}');
+          debugPrint('Error Domain: ${error.domain}');
+
+          _isLoadingAd = false;
+          ad.dispose();
+
+          // Retry with exponential backoff
+          if (_loadAttempts < _maxLoadAttempts) {
+            final delaySeconds = _loadAttempts * 30; // 30s, 60s, 90s
+            debugPrint('🔄 Retrying in $delaySeconds seconds...');
+
+            Future.delayed(Duration(seconds: delaySeconds), () {
+              if (mounted && !_isBannerLoaded) {
+                _loadBannerAd();
+              }
+            });
+          } else {
+            debugPrint('⛔ Max retry attempts reached. Giving up on ads.');
+          }
+        },
+        onAdOpened: (ad) => debugPrint('📖 Banner Ad opened'),
+        onAdClosed: (ad) => debugPrint('📕 Banner Ad closed'),
+        onAdImpression: (ad) => debugPrint('👁️ Banner Ad impression recorded'),
+        onAdWillDismissScreen: (ad) => debugPrint('⬇️ Banner Ad will dismiss screen'),
+        onPaidEvent: (ad, valueMicros, precision, currencyCode) {
+          debugPrint('💰 Paid event: $valueMicros $currencyCode');
+        },
+      ),
+    )..load();
+  }
+
+  String _getAdUnitId() {
+    // Use different test ad unit IDs for different platforms
+    if (Platform.isAndroid) {
+      return AppFormatters.androidBannerId;
+    } else if (Platform.isIOS) {
+      return AppFormatters.iosBannerId;
+    }
+    throw UnsupportedError('Unsupported platform');
+  }
+
+  String _getErrorMessage(int code) {
+    switch (code) {
+      case 0:
+        return 'Internal error';
+      case 1:
+        return 'Invalid request';
+      case 2:
+        return 'Network error';
+      case 3:
+        return 'No fill (no ads available)';
+      case 4:
+        return 'Invalid ad unit ID';
+      case 5:
+        return 'Ad already loaded';
+      default:
+        return 'Unknown error';
+    }
+  }
 
   void _safePop() {
     // Use GoRouter's pop if possible, otherwise go to a safe fallback route
     if (context.canPop()) {
+      debugPrint('CANPOP');
       context.pop();
     } else {
+      debugPrint('POPTOHOME');
       context.go('/home');
     }
   }
@@ -37,6 +151,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
     _titleController.dispose();
     _descriptionController.dispose();
     _amountController.dispose();
+    _bannerAd?.dispose();
     super.dispose();
   }
 
@@ -49,6 +164,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
         description: _descriptionController.text.trim(),
         amount: double.parse(_amountController.text),
         category: _selectedCategory,
+        transactionType: _selectedTransactionType,
         date: _selectedDate,
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
@@ -75,8 +191,10 @@ class _AddExpensePageState extends State<AddExpensePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true, // allow body to extend behind bottom bar
+      extendBodyBehindAppBar: true, // extend behind status bar
       appBar: AppBar(
-        title: const Text('Add Expense'),
+        title: const Text('Add Transaction'),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: _safePop,
@@ -116,164 +234,266 @@ class _AddExpensePageState extends State<AddExpensePage> {
           ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Amount Field
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Amount',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    TextFormField(
-                      controller: _amountController,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      decoration: InputDecoration(
-                        prefixText: '\$ ',
-                        prefixStyle: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        hintText: '0.00',
-                        border: InputBorder.none,
-                      ),
-                      validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Please enter an amount';
-                        }
-                        final amount = double.tryParse(value);
-                        if (amount == null || amount <= 0) {
-                          return 'Please enter a valid amount';
-                        }
-                        return null;
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Title Field
-            TextFormField(
-              controller: _titleController,
-              decoration: const InputDecoration(
-                labelText: 'Title',
-                prefixIcon: Icon(Icons.title),
-              ),
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Please enter a title';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // Description Field
-            TextFormField(
-              controller: _descriptionController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Description (Optional)',
-                prefixIcon: Icon(Icons.description),
-                alignLabelWithHint: true,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Category Selection
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Category',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: ExpenseCategory.categories.map((category) {
-                        final isSelected = category == _selectedCategory;
-                        return FilterChip(
-                          label: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(ExpenseCategory.getIcon(category)),
-                              const SizedBox(width: 4),
-                              Text(category),
-                            ],
-                          ),
-                          selected: isSelected,
-                          onSelected: (selected) {
-                            if (selected) {
-                              setState(() {
-                                _selectedCategory = category;
-                              });
-                            }
-                          },
-                        );
-                      }).toList(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Date Selection
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.calendar_today),
-                title: const Text('Date'),
-                subtitle: Text(DateFormat('EEEE, MMMM d, y').format(_selectedDate)),
-                trailing: const Icon(Icons.arrow_forward_ios),
-                onTap: _selectDate,
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // Save Button
-            BlocBuilder<ExpenseBloc, ExpenseState>(
-              builder: (context, state) {
-                return ElevatedButton(
-                  onPressed: state is ExpenseLoading ? null : _onSavePressed,
-                  child: state is ExpenseLoading
-                      ? const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      children: [
+                        // Amount Field
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Amount',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 8),
+                                TextFormField(
+                                  controller: _amountController,
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    prefixText: '\$ ',
+                                    prefixStyle: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
+                                    hintText: '0.00',
+                                    border: InputBorder.none,
+                                  ),
+                                  validator: (value) {
+                                    if (value == null || value.isEmpty) {
+                                      return 'Please enter an amount';
+                                    }
+                                    final amount = double.tryParse(value);
+                                    if (amount == null || amount <= 0) {
+                                      return 'Please enter a valid amount';
+                                    }
+                                    return null;
+                                  },
+                                ),
+                              ],
                             ),
-                            SizedBox(width: 12),
-                            Text('Saving...'),
-                          ],
-                        )
-                      : const Text('Save Expense'),
-                );
-              },
-            ),
-          ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Title Field
+                        TextFormField(
+                          controller: _titleController,
+                          decoration: const InputDecoration(
+                            labelText: 'Title',
+                            prefixIcon: Icon(Icons.title),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Please enter a title';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Description Field
+                        TextFormField(
+                          controller: _descriptionController,
+                          maxLines: 3,
+                          decoration: const InputDecoration(
+                            labelText: 'Description (Optional)',
+                            prefixIcon: Icon(Icons.description),
+                            alignLabelWithHint: true,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Transaction Type Selection
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Transaction Type',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 16),
+                                Row(
+                                  children: TransactionType.types.map((type) {
+                                    final isSelected = type == _selectedTransactionType;
+                                    return Expanded(
+                                      child: Padding(
+                                        padding: EdgeInsets.only(
+                                          right: type == TransactionType.debit ? 8.0 : 0,
+                                        ),
+                                        child: FilterChip(
+                                          label: Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(
+                                                type == TransactionType.debit
+                                                    ? Icons.remove_circle_outline
+                                                    : Icons.add_circle_outline,
+                                                size: 18,
+                                                color: isSelected
+                                                    ? (type == TransactionType.debit
+                                                        ? Colors.red
+                                                        : Colors.green)
+                                                    : null,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(type),
+                                            ],
+                                          ),
+                                          selected: isSelected,
+                                          selectedColor: type == TransactionType.debit
+                                              ? Colors.red.withOpacity(0.2)
+                                              : Colors.green.withOpacity(0.2),
+                                          onSelected: (selected) {
+                                            if (selected) {
+                                              setState(() {
+                                                _selectedTransactionType = type;
+                                              });
+                                            }
+                                          },
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Category Selection
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Category',
+                                  style: Theme.of(context).textTheme.titleMedium,
+                                ),
+                                const SizedBox(height: 16),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: ExpenseCategory.categories.map((category) {
+                                    final isSelected = category == _selectedCategory;
+                                    return FilterChip(
+                                      label: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(ExpenseCategory.getIcon(category)),
+                                          const SizedBox(width: 4),
+                                          Text(category),
+                                        ],
+                                      ),
+                                      selected: isSelected,
+                                      onSelected: (selected) {
+                                        if (selected) {
+                                          setState(() {
+                                            _selectedCategory = category;
+                                          });
+                                        }
+                                      },
+                                    );
+                                  }).toList(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Date Selection
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.calendar_today),
+                            title: const Text('Date'),
+                            subtitle: Text(DateFormat('EEEE, MMMM d, y').format(_selectedDate)),
+                            trailing: const Icon(Icons.arrow_forward_ios),
+                            onTap: _selectDate,
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+
+                        // Save Button
+                        BlocBuilder<ExpenseBloc, ExpenseState>(
+                          builder: (context, state) {
+                            return ElevatedButton(
+                              onPressed: state is ExpenseLoading ? null : _onSavePressed,
+                              child: state is ExpenseLoading
+                                  ? const Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        ),
+                                        SizedBox(width: 12),
+                                        Text('Saving...'),
+                                      ],
+                                    )
+                                  : const Text('Save Expense'),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              _buildBannerAdSection()
+            ],
+          ),
         ),
       ),
+
     );
+  }
+
+  Widget _buildBannerAdSection() {
+    if (_isBannerLoaded && _bannerAd != null) {
+      return Container(
+        alignment: Alignment.center,
+        width: _bannerAd!.size.width.toDouble(),
+        height: _bannerAd!.size.height.toDouble(),
+        child: AdWidget(ad: _bannerAd!),
+      );
+    } else if (_isLoadingAd || _loadAttempts < _maxLoadAttempts) {
+      // Show loading placeholder
+      return SizedBox.shrink();
+    } else {
+      // Max attempts reached - show nothing or error message
+      return const SizedBox.shrink();
+
+      // Or show an error message (optional):
+      // return Container(
+      //   alignment: Alignment.center,
+      //   padding: const EdgeInsets.all(16),
+      //   child: Text(
+      //     'Ads unavailable',
+      //     style: TextStyle(color: Colors.grey[400], fontSize: 12),
+      //   ),
+      // );
+    }
   }
 }

@@ -56,14 +56,14 @@ class _LoginPageState extends State<LoginPage> {
           }
         },
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Spacer(),
+                  const SizedBox(height: 48),
                   // Logo and Title
                   Center(
                     child: Column(
@@ -147,15 +147,15 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   const SizedBox(height: 8),
                   // Forgot Password
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
-                      onPressed: () {
-                        _showForgotPasswordDialog();
-                      },
-                      child: const Text('Forgot Password?'),
-                    ),
-                  ),
+                  // Align(
+                  //   alignment: Alignment.centerRight,
+                  //   child: TextButton(
+                  //     onPressed: () {
+                  //       _showForgotPasswordDialog();
+                  //     },
+                  //     child: const Text('Forgot Password?'),
+                  //   ),
+                  // ),
                   const SizedBox(height: 24),
                   // Login Button
                   BlocBuilder<AuthBloc, AuthState>(
@@ -187,7 +187,6 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ],
                   ),
-                  const Spacer(),
                 ],
               ),
             ),

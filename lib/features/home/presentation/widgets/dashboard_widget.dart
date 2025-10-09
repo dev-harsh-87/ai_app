@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:intl/intl.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -14,74 +17,204 @@ import '../../../expenses/data/models/expense_model.dart';
 import '../../../../core/utils/formatters.dart';
 
 class DashboardWidget extends StatefulWidget {
-  const DashboardWidget({super.key});
+  final Function(int)? onTabChange;
+  
+  const DashboardWidget({super.key, this.onTabChange});
 
   @override
   State<DashboardWidget> createState() => _DashboardWidgetState();
 }
 
-class _DashboardWidgetState extends State<DashboardWidget> {
+class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAliveClientMixin {
+  bool _hasLoadedData = false;
+  bool _isInitialized = false;
+
+  @override
+  bool get wantKeepAlive => true;
+
   @override
   void initState() {
     super.initState();
-    _loadDashboardData();
+    _initializeData();
   }
 
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Ensure data is loaded when dependencies change (e.g., when BLoCs are available)
+    if (!_isInitialized) {
+      _initializeData();
+    }
+  }
+
+  void _initializeData() {
+    // Use multiple approaches to ensure data loads
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadDashboardData();
+    });
+    
+    // Also try immediate load in case post-frame callback doesn't work
+    Future.microtask(() {
+      if (mounted && !_hasLoadedData) {
+        _loadDashboardData();
+      }
+    });
+    
+    _isInitialized = true;
+  }
 
   void _loadDashboardData() {
-    // Load recent expenses (fallback to normal load to ensure data arrives)
-    context.read<ExpenseBloc>().add(ExpenseLoadRequested());
-    
-    // Load monthly analytics
-    final now = DateTime.now();
-    context.read<AnalyticsBloc>().add(
-      AnalyticsMonthlyRequested(year: now.year, month: now.month),
-    );
+    if (!mounted) return;
+
+    try {
+      // Check if BLoCs are available before using them
+      final expenseBloc = context.read<ExpenseBloc>();
+      final analyticsBloc = context.read<AnalyticsBloc>();
+      
+      // Trigger the ExpenseBloc load
+      expenseBloc.add(const ExpenseLoadRequested());
+
+      // Trigger the AnalyticsBloc load for the current month
+      final now = DateTime.now();
+      analyticsBloc.add(
+        AnalyticsMonthlyRequested(year: now.year, month: now.month),
+      );
+      
+      _hasLoadedData = true;
+      debugPrint('Dashboard data loading triggered successfully');
+    } catch (e) {
+      debugPrint('Error loading dashboard data: $e');
+      // Reset flag to allow retry
+      _hasLoadedData = false;
+      // Retry after a short delay
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (mounted && !_hasLoadedData) {
+          _loadDashboardData();
+        }
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return RefreshIndicator(
-      onRefresh: () async => _loadDashboardData(),
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Hero Header
-            _buildHeroHeader(),
-            const SizedBox(height: 20),
+    super.build(context); // Required for AutomaticKeepAliveClientMixin
 
-            // KPI Row (responsive)
-            _buildKpiRow(),
-            const SizedBox(height: 20),
-
-            // Quick Actions (responsive)
-            _buildQuickActions(),
-            const SizedBox(height: 20),
-
-            // Recent Expenses (restored)
-            _buildRecentExpenses(),
-            const SizedBox(height: 20),
-
-            // Category Overview (responsive list)
-            _buildCategoryOverview(),
-          ],
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<AuthBloc, AuthState>(
+          listener: (context, state) {
+            // When user authenticates, reload dashboard data
+            if (state is AuthAuthenticated) {
+              debugPrint('User authenticated, loading dashboard data');
+              _hasLoadedData = false;
+              _loadDashboardData();
+            }
+          },
+        ),
+        BlocListener<ExpenseBloc, ExpenseState>(
+          listener: (context, state) {
+            // When expenses are loaded/updated, refresh analytics
+            if (state is ExpenseLoaded || state is ExpenseStreamLoaded) {
+              final now = DateTime.now();
+              context.read<AnalyticsBloc>().add(
+                AnalyticsMonthlyRequested(year: now.year, month: now.month),
+              );
+            }
+          },
+        ),
+      ],
+      child: RefreshIndicator(
+        onRefresh: () async {
+          // Allow refresh to fetch again
+          _hasLoadedData = false;
+          _loadDashboardData();
+          // Wait a bit for the data to load
+          await Future.delayed(const Duration(milliseconds: 500));
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeroHeader(),
+              const SizedBox(height: 20),
+              _buildKpiRow(),
+              const SizedBox(height: 20),
+              _buildQuickActions(),
+              const SizedBox(height: 20),
+              _buildRecentExpenses(),
+              const SizedBox(height: 20),
+              _buildCategoryOverview(),
+            ],
+          ),
         ),
       ),
     );
   }
 
-
   Widget _buildHeroHeader() {
     final monthLabel = AppFormatters.monthYear(DateTime.now());
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, authState) {
-        final name = authState is AuthAuthenticated ? authState.user.name : 'There';
+        // If not authenticated, don't try to load data
+        if (authState is! AuthAuthenticated) {
+          return Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Theme.of(context).colorScheme.primary,
+                  Theme.of(context).colorScheme.primary.withOpacity(0.85),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Welcome',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Please wait while we load your data...',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Colors.white.withOpacity(0.9),
+                      ),
+                ),
+              ],
+            ),
+          );
+        }
+        
+        final name = authState.user.name;
         return BlocBuilder<AnalyticsBloc, AnalyticsState>(
           builder: (context, anState) {
             final total = anState is AnalyticsMonthlyLoaded ? (anState.data['Total'] ?? 0.0) : 0.0;
+            
+            // Handle error state
+            if (anState is AnalyticsError) {
+              debugPrint('Analytics error: ${anState.message}');
+            }
+            
+            // Handle initial state - trigger load if needed
+            if (anState is AnalyticsInitial && !_hasLoadedData) {
+              Future.microtask(() => _loadDashboardData());
+            }
+
             return Container(
               width: double.infinity,
               decoration: BoxDecoration(
@@ -223,7 +356,15 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           _buildActionCard(
             icon: Icons.analytics,
             title: 'View Analytics',
-            onTap: () => context.push('/analytics'),
+            onTap: () {
+              // Navigate to analytics tab (index 2) using callback
+              if (widget.onTabChange != null) {
+                widget.onTabChange!(2);
+              } else {
+                // Fallback to push navigation if callback not available
+                context.push('/analytics');
+              }
+            },
           ),
         ];
         return Column(
@@ -314,7 +455,16 @@ class _DashboardWidgetState extends State<DashboardWidget> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('Recent Expenses', style: Theme.of(context).textTheme.titleLarge),
-            TextButton(onPressed: () => context.go('/expenses'), child: const Text('View All')),
+            TextButton(
+                onPressed: () {
+                  if (widget.onTabChange != null) {
+                    widget.onTabChange!(1);
+                  } else {
+                    // Fallback to push navigation if callback not available
+                    context.push('/expenses');
+                  }
+                },
+                child: const Text('View All')),
           ],
         ),
         const SizedBox(height: 16),
@@ -323,6 +473,37 @@ class _DashboardWidgetState extends State<DashboardWidget> {
             if (state is ExpenseLoading) {
               return const Center(child: CircularProgressIndicator());
             }
+            
+            if (state is ExpenseError) {
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Icon(Icons.error_outline, 
+                           size: 48, 
+                           color: Theme.of(context).colorScheme.error),
+                      const SizedBox(height: 8),
+                      Text('Failed to load expenses', 
+                           style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(state.message, 
+                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                             color: Theme.of(context).colorScheme.onSurfaceVariant)),
+                      const SizedBox(height: 12),
+                      ElevatedButton(
+                        onPressed: () {
+                          _hasLoadedData = false;
+                          _loadDashboardData();
+                        },
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+            
             List<ExpenseModel> items = const [];
             if (state is ExpenseStreamLoaded) {
               items = List<ExpenseModel>.from(state.expenses);
@@ -348,7 +529,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
 
   Widget _buildExpenseItem(ExpenseModel expense) {
     return InkWell(
-      onTap: () => context.push('/expense/${expense.id}'),
+      onTap: () => _openExpenseDetail(expense.id),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         decoration: BoxDecoration(
@@ -420,6 +601,13 @@ class _DashboardWidgetState extends State<DashboardWidget> {
     );
   }
 
+  void _openExpenseDetail(String expenseId) async {
+    final result = await context.push('/expense/$expenseId'); // wait until popped
+    if (result == true && mounted) {
+      _initializeData(); // reload list if something changed
+    }
+  }
+
   Widget _buildEmptyState() {
     return Card(
       child: Padding(
@@ -448,10 +636,48 @@ class _DashboardWidgetState extends State<DashboardWidget> {
   Widget _buildCategoryOverview() {
     return BlocBuilder<AnalyticsBloc, AnalyticsState>(
       builder: (context, state) {
+        if (state is AnalyticsLoading) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Category Breakdown', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              const Center(child: CircularProgressIndicator()),
+            ],
+          );
+        }
+        
+        if (state is AnalyticsError) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Category Breakdown', style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Failed to load category data',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        }
+        
         if (state is AnalyticsMonthlyLoaded) {
           final categories = Map<String, double>.from(state.data);
           categories.remove('Total');
-          
+
           if (categories.isEmpty) {
             return const SizedBox.shrink();
           }
@@ -512,7 +738,7 @@ class _DashboardWidgetState extends State<DashboardWidget> {
                     Expanded(
                       child: Text(category, style: Theme.of(context).textTheme.titleMedium),
                     ),
-                    Text('\$${amount.toStringAsFixed(2)}', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text(AppFormatters.currencyINR(amount), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   ],
                 ),
                 const SizedBox(height: 6),

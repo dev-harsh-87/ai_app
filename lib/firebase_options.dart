@@ -51,28 +51,28 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDcIvHlP8NitTJHRe9ThBmMAad-mLw8oNU',
-    appId: '1:1055105336856:android:44161dcb9140a60050e56d',
-    messagingSenderId: '1055105336856',
-    projectId: 'brain-bolt-training',
-    storageBucket: 'brain-bolt-training.firebasestorage.app',
+    apiKey: 'AIzaSyCHe8EZnGCpqfuJhAjieC3bMghEFL5kuNU',
+    appId: '1:616803876269:android:20c1e8bfa2b3f00c31b524',
+    messagingSenderId: '616803876269',
+    projectId: 'wallet-mate-7e1d1',
+    storageBucket: 'wallet-mate-7e1d1.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyC83iG9qjApIpUys8nj6Pias3K7_ICeeGs',
-    appId: '1:1055105336856:ios:3856ff3a6d2a758650e56d',
-    messagingSenderId: '1055105336856',
-    projectId: 'brain-bolt-training',
-    storageBucket: 'brain-bolt-training.firebasestorage.app',
-    iosBundleId: 'com.tbg.aiApp',
+    apiKey: 'AIzaSyBFRlc6Jw0qC8Hl9K9VWSQWxeXH0bNeibM',
+    appId: '1:616803876269:ios:e3f138c7f0f3262931b524',
+    messagingSenderId: '616803876269',
+    projectId: 'wallet-mate-7e1d1',
+    storageBucket: 'wallet-mate-7e1d1.firebasestorage.app',
+    iosBundleId: 'com.tbg.walletMate',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyC83iG9qjApIpUys8nj6Pias3K7_ICeeGs',
-    appId: '1:1055105336856:ios:94c695a818d8a92f50e56d',
-    messagingSenderId: '1055105336856',
-    projectId: 'brain-bolt-training',
-    storageBucket: 'brain-bolt-training.firebasestorage.app',
+    apiKey: 'AIzaSyBFRlc6Jw0qC8Hl9K9VWSQWxeXH0bNeibM',
+    appId: '1:616803876269:ios:bc93db9efe07373231b524',
+    messagingSenderId: '616803876269',
+    projectId: 'wallet-mate-7e1d1',
+    storageBucket: 'wallet-mate-7e1d1.firebasestorage.app',
     iosBundleId: 'com.tbg.expenseTracker',
   );
 

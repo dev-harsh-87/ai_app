@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -17,30 +18,32 @@ import '../../features/settings/presentation/pages/settings_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 
 class AppRouter {
-  static final GoRouter router = GoRouter(
-    initialLocation: '/splash',
-    redirect: (context, state) {
-      final authState = context.read<AuthBloc>().state;
-      final isLoggedIn = authState is AuthAuthenticated;
-      
-      // If user is not logged in and trying to access protected routes
-      if (!isLoggedIn && 
-          !state.matchedLocation.startsWith('/login') && 
-          !state.matchedLocation.startsWith('/register') &&
-          state.matchedLocation != '/splash') {
-        return '/login';
-      }
-      
-      // If user is logged in and trying to access auth routes
-      if (isLoggedIn && 
-          (state.matchedLocation.startsWith('/login') || 
-           state.matchedLocation.startsWith('/register') ||
-           state.matchedLocation == '/splash')) {
-        return '/home';
-      }
-      
-      return null;
-    },
+  static GoRouter createRouter(AuthBloc authBloc) {
+    return GoRouter(
+      initialLocation: '/splash',
+      refreshListenable: GoRouterRefreshStream(authBloc.stream),
+      redirect: (context, state) {
+        final authState = authBloc.state;
+        final isLoggedIn = authState is AuthAuthenticated;
+        
+        // If user is not logged in and trying to access protected routes
+        if (!isLoggedIn && 
+            !state.matchedLocation.startsWith('/login') && 
+            !state.matchedLocation.startsWith('/register') &&
+            state.matchedLocation != '/splash') {
+          return '/login';
+        }
+        
+        // If user is logged in and trying to access auth routes
+        if (isLoggedIn && 
+            (state.matchedLocation.startsWith('/login') || 
+             state.matchedLocation.startsWith('/register') ||
+             state.matchedLocation == '/splash')) {
+          return '/home';
+        }
+        
+        return null;
+      },
     routes: [
       GoRoute(
         path: '/splash',
@@ -93,5 +96,23 @@ class AppRouter {
         builder: (context, state) => const SettingsPage(),
       ),
     ],
-  );
+    );
+  }
+}
+
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    notifyListeners();
+    _subscription = stream.asBroadcastStream().listen(
+      (dynamic _) => notifyListeners(),
+    );
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
 }

@@ -7,4 +7,7 @@ class AppFormatters {
   static String dateShort(DateTime d) => DateFormat('MMM d, y').format(d);
   static String dateLong(DateTime d) => DateFormat('EEEE, MMM d, y • hh:mm a').format(d);
   static String monthYear(DateTime d) => DateFormat('MMMM yyyy').format(d);
+
+  static String androidBannerId = 'ca-app-pub-3940256099942544/9214589741';
+  static String iosBannerId = 'ca-app-pub-3940256099942544/2435281174';
 }

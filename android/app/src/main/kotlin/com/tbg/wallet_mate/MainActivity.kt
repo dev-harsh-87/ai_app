@@ -1,4 +1,4 @@
-package com.tbg.ai_app
+package com.tbg.wallet_mate
 
 import io.flutter.embedding.android.FlutterActivity
 

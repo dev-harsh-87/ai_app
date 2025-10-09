@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/expense_repository.dart';
 import 'expense_event.dart';
@@ -15,6 +16,7 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
     on<ExpenseAddRequested>(_onExpenseAddRequested);
     on<ExpenseUpdateRequested>(_onExpenseUpdateRequested);
     on<ExpenseDeleteRequested>(_onExpenseDeleteRequested);
+    on<ExpenseDeleteAllRequested>(_onExpenseDeleteAllRequested);
     on<ExpenseGetRequested>(_onExpenseGetRequested);
     on<ExpenseStreamRequested>(_onExpenseStreamRequested);
     on<ExpenseSearchRequested>(_onExpenseSearchRequested);
@@ -33,6 +35,7 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
         endDate: event.endDate,
         searchQuery: event.searchQuery,
       );
+      debugPrint('EXPANSE RESPONSE ${expenses}');
       emit(ExpenseLoaded(
         expenses: expenses,
         category: event.category,
@@ -84,6 +87,21 @@ class ExpenseBloc extends Bloc<ExpenseEvent, ExpenseState> {
       await _expenseRepository.deleteExpense(event.expenseId);
       emit(const ExpenseOperationSuccess(message: 'Expense deleted successfully'));
       // Reload expenses
+      add(const ExpenseLoadRequested());
+    } catch (e) {
+      emit(ExpenseError(message: e.toString()));
+    }
+  }
+
+  Future<void> _onExpenseDeleteAllRequested(
+    ExpenseDeleteAllRequested event,
+    Emitter<ExpenseState> emit,
+  ) async {
+    emit(ExpenseLoading());
+    try {
+      await _expenseRepository.deleteAllExpenses();
+      emit(const ExpenseOperationSuccess(message: 'All expenses deleted successfully'));
+      // Reload expenses (should be empty now)
       add(const ExpenseLoadRequested());
     } catch (e) {
       emit(ExpenseError(message: e.toString()));

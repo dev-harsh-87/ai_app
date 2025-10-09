@@ -1,40 +1,21 @@
 {
   "project_info": {
-    "project_number": "1055105336856",
-    "project_id": "brain-bolt-training",
-    "storage_bucket": "brain-bolt-training.firebasestorage.app"
+    "project_number": "616803876269",
+    "project_id": "wallet-mate-7e1d1",
+    "storage_bucket": "wallet-mate-7e1d1.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1055105336856:android:44161dcb9140a60050e56d",
+        "mobilesdk_app_id": "1:616803876269:android:20c1e8bfa2b3f00c31b524",
         "android_client_info": {
-          "package_name": "com.tbg.ai_app"
+          "package_name": "com.tbg.wallet_mate"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDcIvHlP8NitTJHRe9ThBmMAad-mLw8oNU"
-        }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:1055105336856:android:a164d0cea3f60a8d50e56d",
-        "android_client_info": {
-          "package_name": "com.tbg.brainbolt_app"
-        }
-      },
-      "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyDcIvHlP8NitTJHRe9ThBmMAad-mLw8oNU"
+          "current_key": "AIzaSyCHe8EZnGCpqfuJhAjieC3bMghEFL5kuNU"
         }
       ],
       "services": {

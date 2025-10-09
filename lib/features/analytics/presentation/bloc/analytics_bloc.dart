@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../data/repositories/analytics_repository.dart';
 import 'analytics_event.dart';
@@ -21,11 +22,14 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     AnalyticsDailyRequested event,
     Emitter<AnalyticsState> emit,
   ) async {
+    debugPrint('Analytics: Daily data requested for ${event.date}');
     emit(AnalyticsLoading());
     try {
       final data = await _analyticsRepository.getDailyExpenses(event.date);
+      debugPrint('Analytics: Daily data loaded successfully: ${data}');
       emit(AnalyticsDailyLoaded(data: data, date: event.date));
     } catch (e) {
+      debugPrint('Analytics: Error loading daily data: $e');
       emit(AnalyticsError(message: e.toString()));
     }
   }
@@ -47,11 +51,14 @@ class AnalyticsBloc extends Bloc<AnalyticsEvent, AnalyticsState> {
     AnalyticsMonthlyRequested event,
     Emitter<AnalyticsState> emit,
   ) async {
+    debugPrint('Analytics: Monthly data requested for ${event.year}-${event.month}');
     emit(AnalyticsLoading());
     try {
       final data = await _analyticsRepository.getMonthlyExpenses(event.year, event.month);
+      debugPrint('Analytics: Monthly data loaded successfully: ${data}');
       emit(AnalyticsMonthlyLoaded(data: data, year: event.year, month: event.month));
     } catch (e) {
+      debugPrint('Analytics: Error loading monthly data: $e');
       emit(AnalyticsError(message: e.toString()));
     }
   }

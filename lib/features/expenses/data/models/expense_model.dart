@@ -8,6 +8,7 @@ class ExpenseModel extends Equatable {
   final String description;
   final double amount;
   final String category;
+  final String transactionType; // 'Debit' or 'Credit'
   final DateTime date;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -20,6 +21,7 @@ class ExpenseModel extends Equatable {
     required this.description,
     required this.amount,
     required this.category,
+    required this.transactionType,
     required this.date,
     required this.createdAt,
     required this.updatedAt,
@@ -35,6 +37,7 @@ class ExpenseModel extends Equatable {
       description: data['description'] ?? '',
       amount: (data['amount'] ?? 0).toDouble(),
       category: data['category'] ?? '',
+      transactionType: data['transactionType'] ?? 'Debit',
       date: (data['date'] as Timestamp).toDate(),
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
@@ -49,6 +52,7 @@ class ExpenseModel extends Equatable {
       'description': description,
       'amount': amount,
       'category': category,
+      'transactionType': transactionType,
       'date': Timestamp.fromDate(date),
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
@@ -63,6 +67,7 @@ class ExpenseModel extends Equatable {
     String? description,
     double? amount,
     String? category,
+    String? transactionType,
     DateTime? date,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -75,6 +80,7 @@ class ExpenseModel extends Equatable {
       description: description ?? this.description,
       amount: amount ?? this.amount,
       category: category ?? this.category,
+      transactionType: transactionType ?? this.transactionType,
       date: date ?? this.date,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -90,11 +96,19 @@ class ExpenseModel extends Equatable {
         description,
         amount,
         category,
+        transactionType,
         date,
         createdAt,
         updatedAt,
         imageUrl,
       ];
+}
+
+class TransactionType {
+  static const String debit = 'Debit';
+  static const String credit = 'Credit';
+  
+  static const List<String> types = [debit, credit];
 }
 
 class ExpenseCategory {

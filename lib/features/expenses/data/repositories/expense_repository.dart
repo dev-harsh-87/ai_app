@@ -53,6 +53,30 @@ class ExpenseRepository {
     }
   }
 
+  Future<void> deleteAllExpenses() async {
+    if (_currentUserId == null) {
+      throw Exception('User not authenticated');
+    }
+
+    try {
+      // Get all expenses for the current user
+      final snapshot = await _firestore
+          .collection('expenses')
+          .where('userId', isEqualTo: _currentUserId)
+          .get();
+
+      // Delete all expenses in batches (Firestore batch limit is 500)
+      final batch = _firestore.batch();
+      for (final doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Failed to delete all expenses: $e');
+    }
+  }
+
   Future<ExpenseModel?> getExpense(String expenseId) async {
     if (_currentUserId == null) {
       throw Exception('User not authenticated');
@@ -159,62 +183,31 @@ class ExpenseRepository {
     }
 
     try {
-      Query query = _firestore
+      // Always use the simple query first to avoid index issues
+      final snapshot = await _firestore
           .collection('expenses')
           .where('userId', isEqualTo: _currentUserId)
-          .orderBy('date', descending: true);
-
-      if (category != null && category.isNotEmpty) {
-        query = query.where('category', isEqualTo: category);
-      }
-
-      if (startDate != null) {
-        query = query.where('date', isGreaterThanOrEqualTo: startDate);
-      }
-
-      if (endDate != null) {
-        query = query.where('date', isLessThanOrEqualTo: endDate);
-      }
-
-      // Fetch without orderBy and sort/limit client-side
-      late final QuerySnapshot snapshot;
-      try {
-        snapshot = await query.get();
-      } on FirebaseException catch (e) {
-        if (e.code == 'failed-precondition') {
-          // Fallback: fetch only by userId and filter client-side
-          final fallback = await _firestore
-              .collection('expenses')
-              .where('userId', isEqualTo: _currentUserId)
-              .get();
-          List<ExpenseModel> items = fallback.docs
-              .map((d) => ExpenseModel.fromFirestore(d))
-              .toList();
-          if (category != null && category.isNotEmpty) {
-            items = items.where((e) => e.category == category).toList();
-          }
-          if (startDate != null) {
-            items = items.where((e) => e.date.isAfter(startDate) || e.date.isAtSameMomentAs(startDate)).toList();
-          }
-          if (endDate != null) {
-            items = items.where((e) => e.date.isBefore(endDate) || e.date.isAtSameMomentAs(endDate)).toList();
-          }
-          items.sort((a, b) => b.date.compareTo(a.date));
-          if (limit != null && items.length > limit) {
-            items = items.take(limit).toList();
-          }
-          return items;
-        }
-        rethrow;
-      }
+          .get();
+          
       List<ExpenseModel> expenses = snapshot.docs
           .map((doc) => ExpenseModel.fromFirestore(doc))
           .toList();
 
-      // Client-side sort and optional limit
-      expenses.sort((a, b) => b.date.compareTo(a.date));
-      if (limit != null && expenses.length > limit) {
-        expenses = expenses.take(limit).toList();
+      // Apply filters client-side
+      if (category != null && category.isNotEmpty) {
+        expenses = expenses.where((e) => e.category == category).toList();
+      }
+      
+      if (startDate != null) {
+        expenses = expenses.where((e) => 
+          e.date.isAfter(startDate) || e.date.isAtSameMomentAs(startDate)
+        ).toList();
+      }
+      
+      if (endDate != null) {
+        expenses = expenses.where((e) => 
+          e.date.isBefore(endDate) || e.date.isAtSameMomentAs(endDate)
+        ).toList();
       }
 
       // Apply search filter if provided
@@ -224,6 +217,12 @@ class ExpenseRepository {
               expense.description.toLowerCase().contains(searchQuery.toLowerCase()) ||
               expense.category.toLowerCase().contains(searchQuery.toLowerCase());
         }).toList();
+      }
+
+      // Client-side sort and optional limit
+      expenses.sort((a, b) => b.date.compareTo(a.date));
+      if (limit != null && expenses.length > limit) {
+        expenses = expenses.take(limit).toList();
       }
 
       return expenses;
