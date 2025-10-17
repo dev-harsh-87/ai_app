@@ -36,7 +36,7 @@ class AnalyticsRepository {
       categoryTotals['Total'] = totalAmount;
       return categoryTotals;
     } catch (e) {
-      throw Exception('Failed to get daily expenses: $e');
+      throw Exception('Failed to get daily transaction: $e');
     }
   }
 
@@ -69,7 +69,7 @@ class AnalyticsRepository {
       categoryTotals['Total'] = totalAmount;
       return categoryTotals;
     } catch (e) {
-      throw Exception('Failed to get weekly expenses: $e');
+      throw Exception('Failed to get weekly transaction: $e');
     }
   }
 
@@ -103,7 +103,7 @@ class AnalyticsRepository {
       categoryTotals['Total'] = totalAmount;
       return categoryTotals;
     } catch (e) {
-      throw Exception('Failed to get monthly expenses: $e');
+      throw Exception('Failed to get monthly transaction: $e');
     }
   }
 
@@ -137,7 +137,7 @@ class AnalyticsRepository {
       categoryTotals['Total'] = totalAmount;
       return categoryTotals;
     } catch (e) {
-      throw Exception('Failed to get yearly expenses: $e');
+      throw Exception('Failed to get yearly transactions: $e');
     }
   }
 
@@ -166,7 +166,7 @@ class AnalyticsRepository {
 
       return categoryTotals;
     } catch (e) {
-      throw Exception('Failed to get category expenses: $e');
+      throw Exception('Failed to get category transactions: $e');
     }
   }
 
@@ -226,20 +226,7 @@ class AnalyticsRepository {
       trends.sort((a, b) => a['period'].compareTo(b['period']));
       return trends;
     } catch (e) {
-      throw Exception('Failed to get expense trends: $e');
+      throw Exception('Failed to get transaction trends: $e');
     }
-  }
-
-  String _getDayName(int weekday) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    return days[weekday - 1];
-  }
-
-  String _getMonthName(int month) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    return months[month - 1];
   }
 }

@@ -1,10 +1,7 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:intl/intl.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../expenses/presentation/bloc/expense_bloc.dart';
@@ -15,6 +12,7 @@ import '../../../analytics/presentation/bloc/analytics_state.dart';
 import '../../../analytics/presentation/bloc/analytics_event.dart';
 import '../../../expenses/data/models/expense_model.dart';
 import '../../../../core/utils/formatters.dart';
+import '../../../../core/services/currency_service.dart';
 
 class DashboardWidget extends StatefulWidget {
   final Function(int)? onTabChange;
@@ -138,18 +136,18 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
         },
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(16.w),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildHeroHeader(),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               _buildKpiRow(),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               _buildQuickActions(),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               _buildRecentExpenses(),
-              const SizedBox(height: 20),
+              SizedBox(height: 20.h),
               _buildCategoryOverview(),
             ],
           ),
@@ -175,9 +173,9 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(16.r),
             ),
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(20.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -188,7 +186,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                         fontWeight: FontWeight.w700,
                       ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6.h),
                 Text(
                   'Please wait while we load your data...',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -226,12 +224,11 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(16.r),
               ),
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(20.w),
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final isNarrow = constraints.maxWidth < 520;
                   final left = Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -242,20 +239,21 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                               fontWeight: FontWeight.w700,
                             ),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6.h),
                       Text(
                         monthLabel,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Colors.white.withOpacity(0.9),
                             ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12.h),
                       Text(
                         'This Month',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
                       ),
-                      Text(
-                        AppFormatters.currencyINR(total),
+                      CurrencyService.buildCurrencyText(
+                        context,
+                        total,
                         style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                               color: Colors.white,
                               fontWeight: FontWeight.bold,
@@ -314,7 +312,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                   _kpiCard(
                     width: cardW,
                     label: 'This Month',
-                    value: AppFormatters.currencyINR(total),
+                    value: CurrencyService.formatCurrency(context, total),
                     icon: Icons.payments_outlined,
                     color: Theme.of(context).colorScheme.primary,
                   ),
@@ -328,7 +326,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                   _kpiCard(
                     width: cardW,
                     label: 'Avg (recent)',
-                    value: recentCount > 0 ? AppFormatters.currencyINR(avg) : '-₹-',
+                    value: recentCount > 0 ? CurrencyService.formatCurrency(context, avg) : '---',
                     icon: Icons.timeline_outlined,
                     color: Colors.orange,
                   ),
@@ -350,8 +348,6 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
   Widget _buildQuickActions() {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final maxW = constraints.maxWidth;
-        final twoCols = maxW >= 480;
         final children = [
           _buildActionCard(
             icon: Icons.analytics,
@@ -371,7 +367,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Quick Actions', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             // Only one quick action for now (Analytics)
             Row(children: [Expanded(child: children[0])]),
           ],
@@ -392,11 +388,11 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(14.r),
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(14.r),
           border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.08)),
           boxShadow: [
             BoxShadow(
@@ -406,18 +402,18 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
             ),
           ],
         ),
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16.w),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
               ),
               child: Icon(icon, color: color),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,7 +424,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2.h),
                   Text(
                     subtitle,
                     maxLines: 1,
@@ -454,7 +450,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Recent Expenses', style: Theme.of(context).textTheme.titleLarge),
+            Text('Recent Transactions', style: Theme.of(context).textTheme.titleLarge),
             TextButton(
                 onPressed: () {
                   if (widget.onTabChange != null) {
@@ -467,7 +463,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                 child: const Text('View All')),
           ],
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         BlocBuilder<ExpenseBloc, ExpenseState>(
           builder: (context, state) {
             if (state is ExpenseLoading) {
@@ -477,20 +473,20 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
             if (state is ExpenseError) {
               return Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16.w),
                   child: Column(
                     children: [
                       Icon(Icons.error_outline, 
                            size: 48, 
                            color: Theme.of(context).colorScheme.error),
-                      const SizedBox(height: 8),
-                      Text('Failed to load expenses', 
+                      SizedBox(height: 8.h),
+                      Text('Failed to load transaction',
                            style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 4),
+                      SizedBox(height: 4.h),
                       Text(state.message, 
                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
                              color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12.h),
                       ElevatedButton(
                         onPressed: () {
                           _hasLoadedData = false;
@@ -518,7 +514,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              separatorBuilder: (_, __) => SizedBox(height: 8.h),
               itemBuilder: (context, i) => _buildExpenseItem(items[i]),
             );
           },
@@ -530,11 +526,11 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
   Widget _buildExpenseItem(ExpenseModel expense) {
     return InkWell(
       onTap: () => _openExpenseDetail(expense.id),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(12.r),
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
           boxShadow: [
             BoxShadow(
@@ -550,12 +546,12 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
             Container(
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(12.r),
               ),
-              padding: const EdgeInsets.all(10),
+              padding: EdgeInsets.all(10.w),
               child: Text(ExpenseCategory.getIcon(expense.category), style: const TextStyle(fontSize: 20)),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -566,7 +562,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2.h),
                   Row(
                     children: [
                       Container(
@@ -590,8 +586,8 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(AppFormatters.currencyINR(expense.amount), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                const SizedBox(height: 2),
+                CurrencyService.buildCurrencyText(context, expense.amount, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                SizedBox(height: 2.h),
                 Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ],
             ),
@@ -619,11 +615,11 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
               size: 64,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 16),
-            Text('No expenses yet', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            SizedBox(height: 16.h),
+            Text('No transactions yet', style: Theme.of(context).textTheme.titleMedium),
+            SizedBox(height: 8.h),
             Text(
-              'Start tracking your expenses by adding your first expense',
+              'Start tracking your transaction by adding your first transaction',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               textAlign: TextAlign.center,
             ),
@@ -641,7 +637,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Category Breakdown', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               const Center(child: CircularProgressIndicator()),
             ],
           );
@@ -652,10 +648,10 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Category Breakdown', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16.w),
                   child: Row(
                     children: [
                       Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
@@ -687,7 +683,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Category Breakdown', style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final maxW = constraints.maxWidth;
@@ -721,14 +717,14 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
       ),
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16.w),
       child: Row(
         children: [
           Text(ExpenseCategory.getIcon(category), style: const TextStyle(fontSize: 24)),
-          const SizedBox(width: 16),
+          SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -738,16 +734,16 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
                     Expanded(
                       child: Text(category, style: Theme.of(context).textTheme.titleMedium),
                     ),
-                    Text(AppFormatters.currencyINR(amount), style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    CurrencyService.buildCurrencyText(context, amount, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   ],
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6.h),
                 LinearProgressIndicator(
                   value: percentage / 100,
                   backgroundColor: Theme.of(context).colorScheme.surfaceVariant,
                   valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).colorScheme.primary),
                 ),
-                const SizedBox(height: 4),
+                SizedBox(height: 4.h),
                 Text('${percentage.toStringAsFixed(1)}%', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               ],
             ),
@@ -763,7 +759,7 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
       child: Container(
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
           boxShadow: [
             BoxShadow(
@@ -773,21 +769,21 @@ class _DashboardWidgetState extends State<DashboardWidget> with AutomaticKeepAli
             ),
           ],
         ),
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16.w),
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
+              padding: EdgeInsets.all(10.w),
               decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
               child: Icon(icon, color: color),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.h),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     transitionBuilder: (child, anim) => FadeTransition(opacity: anim, child: child),

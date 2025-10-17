@@ -1,10 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
@@ -25,125 +21,23 @@ class _ProfilePageState extends State<ProfilePage> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   bool _isEditing = false;
-
-  BannerAd? _bannerAd;
-  bool _isBannerLoaded = false;
-  bool _isLoadingAd = false;
-  int _loadAttempts = 0;
-  static const int _maxLoadAttempts = 3;
+  bool _isUpgrading = false;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 500), () {
-      if (mounted) {
-        _loadBannerAd();
-      }
-    });
-  }
-
-  void _loadBannerAd() {
-    if (_isLoadingAd || _loadAttempts >= _maxLoadAttempts) {
-      debugPrint('⚠️ Ad loading skipped. isLoading: $_isLoadingAd, attempts: $_loadAttempts');
-      return;
-    }
-
-    _isLoadingAd = true;
-    _loadAttempts++;
-
-    debugPrint('🔄 Loading banner ad... (Attempt $_loadAttempts/$_maxLoadAttempts)');
-
-    // Dispose previous ad if exists
-    _bannerAd?.dispose();
-
-    _bannerAd = BannerAd(
-      adUnitId: _getAdUnitId(),
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          debugPrint('✅ Banner Ad loaded successfully on attempt $_loadAttempts');
-          if (mounted) {
-            setState(() {
-              _isBannerLoaded = true;
-              _isLoadingAd = false;
-            });
-          }
-        },
-        onAdFailedToLoad: (ad, error) {
-          debugPrint('❌ Banner Ad failed to load (Attempt $_loadAttempts)');
-          debugPrint('Error Code: ${error.code} - ${_getErrorMessage(error.code)}');
-          debugPrint('Error Message: ${error.message}');
-          debugPrint('Error Domain: ${error.domain}');
-
-          _isLoadingAd = false;
-          ad.dispose();
-
-          // Retry with exponential backoff
-          if (_loadAttempts < _maxLoadAttempts) {
-            final delaySeconds = _loadAttempts * 30; // 30s, 60s, 90s
-            debugPrint('🔄 Retrying in $delaySeconds seconds...');
-
-            Future.delayed(Duration(seconds: delaySeconds), () {
-              if (mounted && !_isBannerLoaded) {
-                _loadBannerAd();
-              }
-            });
-          } else {
-            debugPrint('⛔ Max retry attempts reached. Giving up on ads.');
-          }
-        },
-        onAdOpened: (ad) => debugPrint('📖 Banner Ad opened'),
-        onAdClosed: (ad) => debugPrint('📕 Banner Ad closed'),
-        onAdImpression: (ad) => debugPrint('👁️ Banner Ad impression recorded'),
-        onAdWillDismissScreen: (ad) => debugPrint('⬇️ Banner Ad will dismiss screen'),
-        onPaidEvent: (ad, valueMicros, precision, currencyCode) {
-          debugPrint('💰 Paid event: $valueMicros $currencyCode');
-        },
-      ),
-    )..load();
-  }
-
-  String _getAdUnitId() {
-    // Use different test ad unit IDs for different platforms
-    if (Platform.isAndroid) {
-      return AppFormatters.androidBannerId;
-    } else if (Platform.isIOS) {
-      return AppFormatters.iosBannerId;
-    }
-    throw UnsupportedError('Unsupported platform');
-  }
-
-  String _getErrorMessage(int code) {
-    switch (code) {
-      case 0:
-        return 'Internal error';
-      case 1:
-        return 'Invalid request';
-      case 2:
-        return 'Network error';
-      case 3:
-        return 'No fill (no ads available)';
-      case 4:
-        return 'Invalid ad unit ID';
-      case 5:
-        return 'Ad already loaded';
-      default:
-        return 'Unknown error';
-    }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _bannerAd?.dispose();
     super.dispose();
   }
 
   void _populateFields(UserModel user) {
     _nameController.text = user.name;
-    _emailController.text = user.email;
+    _emailController.text = user.email ?? '';
   }
 
   void _toggleEdit() {
@@ -177,26 +71,6 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  void _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-
-    if (pickedFile != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Row(
-            children: [
-              Icon(Icons.info_outline, color: Colors.white),
-              SizedBox(width: 12),
-              Text('Image upload feature coming soon!'),
-            ],
-          ),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      );
-    }
-  }
 
   void _showEditProfileBottomSheet(UserModel user) {
     _populateFields(user);
@@ -222,7 +96,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.4),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -292,7 +166,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         //         decoration: BoxDecoration(
                         //           shape: BoxShape.circle,
                         //           border: Border.all(
-                        //             color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                        //             color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
                         //             width: 2,
                         //           ),
                         //         ),
@@ -326,7 +200,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         //                 shape: BoxShape.circle,
                         //                 boxShadow: [
                         //                   BoxShadow(
-                        //                     color: Colors.black.withOpacity(0.1),
+                        //                     color: Colors.black.withValues(alpha: 0.1),
                         //                     blurRadius: 8,
                         //                     offset: const Offset(0, 2),
                         //                   ),
@@ -367,13 +241,13 @@ class _ProfilePageState extends State<ProfilePage> {
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide(
-                                color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide(
-                                color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
+                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
@@ -384,7 +258,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ),
                             ),
                             filled: true,
-                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.3),
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
@@ -415,27 +289,27 @@ class _ProfilePageState extends State<ProfilePage> {
                             hintText: 'Email address',
                             prefixIcon: Icon(
                               Icons.email_outlined,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.5),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                             ),
                             suffixIcon: Icon(
                               Icons.lock_outline,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.5),
+                              color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                               size: 20,
                             ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide(
-                                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
                               ),
                             ),
                             disabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(16),
                               borderSide: BorderSide(
-                                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
                               ),
                             ),
                             filled: true,
-                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.2),
+                            fillColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.2),
                           ),
                         ),
 
@@ -472,7 +346,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   color: Theme.of(context).colorScheme.surface,
                   border: Border(
                     top: BorderSide(
-                      color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
+                      color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
                     ),
                   ),
                 ),
@@ -487,7 +361,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             borderRadius: BorderRadius.circular(16),
                           ),
                           side: BorderSide(
-                            color: Theme.of(context).colorScheme.outline.withOpacity(0.5),
+                            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
                           ),
                         ),
                         child: Text(
@@ -544,20 +418,20 @@ class _ProfilePageState extends State<ProfilePage> {
   void _shareProfile(UserModel user) async {
     try {
       final profileText = '''
-🌟 Check out my Expense Tracker profile!
+🌟 Check out my Transaction Tracker profile!
 
 👤 Name: ${user.name}
-📧 Email: ${user.email}
+${user.email != null ? '📧 Email: ${user.email}' : '👤 Account Type: Guest User'}
 📅 Member since: ${AppFormatters.dateShort(user.createdAt)}
 
-💰 Join me in tracking expenses and managing finances better!
+💰 Join me in tracking transactions and managing finances better!
 
-#ExpenseTracker #FinanceManagement
+#TransactionTracker #FinanceManagement
       ''';
 
       await Share.share(
         profileText,
-        subject: '${user.name}\'s Expense Tracker Profile',
+        subject: '${user.name}\'s Transaction Tracker Profile',
       );
     } catch (e) {
       if (mounted) {
@@ -577,6 +451,149 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       }
     }
+  }
+
+  void _showUpgradeDialog(UserModel user) {
+    final nameController = TextEditingController(text: user.name);
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(
+              Icons.upgrade_outlined,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            const Text('Upgrade Account'),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Create an account to sync your data across devices and never lose your transactions.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Full Name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.trim().isEmpty) {
+                      return 'Please enter your name';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.email_outlined),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter your email';
+                    }
+                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+                      return 'Please enter a valid email';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Password',
+                    prefixIcon: Icon(Icons.lock_outline),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please enter a password';
+                    }
+                    if (value.length < 6) {
+                      return 'Password must be at least 6 characters';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: confirmPasswordController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Confirm Password',
+                    prefixIcon: Icon(Icons.lock_outline),
+                  ),
+                  validator: (value) {
+                    if (value == null || value.isEmpty) {
+                      return 'Please confirm your password';
+                    }
+                    if (value != passwordController.text) {
+                      return 'Passwords do not match';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          BlocBuilder<AuthBloc, AuthState>(
+            builder: (context, state) {
+              return ElevatedButton(
+                onPressed: state is AuthLoading
+                    ? null
+                    : () {
+                        if (formKey.currentState?.validate() ?? false) {
+                          // Set upgrade flag before triggering upgrade event
+                          _isUpgrading = true;
+                          // Trigger upgrade event
+                          context.read<AuthBloc>().add(
+                            AuthUpgradeGuestRequested(
+                              email: emailController.text.trim(),
+                              password: passwordController.text,
+                              name: nameController.text.trim(),
+                            ),
+                          );
+                          Navigator.of(context).pop();
+                        }
+                      },
+                child: state is AuthLoading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Upgrade'),
+              );
+            },
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -608,6 +625,24 @@ class _ProfilePageState extends State<ProfilePage> {
                     );
                   } else if (state is AuthAuthenticated) {
                     _populateFields(state.user);
+                    // Show success message only if this was an upgrade
+                    if (_isUpgrading && !state.user.isGuest && state.user.email != null) {
+                      _isUpgrading = false; // Reset flag
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: const Row(
+                            children: [
+                              Icon(Icons.check_circle_outline, color: Colors.white),
+                              SizedBox(width: 12),
+                              Text('Account upgraded successfully! 🎉'),
+                            ],
+                          ),
+                          backgroundColor: Colors.green,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      );
+                    }
                   }
                 },
                 builder: (context, state) {
@@ -620,16 +655,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 },
               ),
             ),
-            // if (_isBannerLoaded)
-            //   SliverToBoxAdapter(
-            //     child: Container(
-            //       alignment: Alignment.center,
-            //       margin: const EdgeInsets.symmetric(vertical: 8),
-            //       width: _bannerAd!.size.width.toDouble(),
-            //       height: _bannerAd!.size.height.toDouble(),
-            //       child: AdWidget(ad: _bannerAd!),
-            //     ),
-            //   ),
           ],
         ),
       ),
@@ -682,107 +707,29 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+                padding: EdgeInsets.fromLTRB(20.w, 24.h, 20.w, 20.h),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Name and email section
                     //_buildUserInfoCard(user),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16.h),
 
                     // Quick actions
                     _buildQuickActions(user),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24.h),
 
                     // Account details
                     _buildAccountDetails(user),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24.h),
 
                     // Settings and actions
 
 
                     // Logout button
                     _buildLogoutButton(),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20.h),
                   ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAvatarSection(UserModel user) {
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        // Glow effect
-        Container(
-          width: 120,
-          height: 120,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: Colors.white.withOpacity(0.3),
-                blurRadius: 30,
-                spreadRadius: 10,
-              ),
-            ],
-          ),
-        ),
-        // Avatar
-        Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 4),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 20,
-                offset: const Offset(0, 10),
-              ),
-            ],
-          ),
-          child: CircleAvatar(
-            radius: 55,
-            backgroundColor: Colors.white.withOpacity(0.3),
-            backgroundImage: user.photoUrl != null && user.photoUrl!.isNotEmpty
-                ? NetworkImage(user.photoUrl!)
-                : null,
-            child: (user.photoUrl == null || user.photoUrl!.isEmpty)
-                ? const Icon(Icons.person, size: 50, color: Colors.white)
-                : null,
-          ),
-        ),
-        // Camera button
-        Positioned(
-          bottom: 0,
-          right: 0,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _pickImage,
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 8,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.camera_alt,
-                  size: 20,
-                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
@@ -794,13 +741,13 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _buildUserInfoCard(UserModel user) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -815,12 +762,12 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.h),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(20.r),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -833,41 +780,43 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(width: 8),
                 Flexible(
                   child: Text(
-                    user.email,
+                    user.email ?? 'Guest User',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: Theme.of(context).colorScheme.onPrimaryContainer,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: () async {
-                    await Clipboard.setData(ClipboardData(text: user.email));
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Row(
-                            children: [
-                              Icon(Icons.check_circle_outline, color: Colors.white),
-                              SizedBox(width: 12),
-                              Text('Email copied to clipboard'),
-                            ],
+                if (user.email != null) ...[
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () async {
+                      await Clipboard.setData(ClipboardData(text: user.email!));
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: const Row(
+                              children: [
+                                Icon(Icons.check_circle_outline, color: Colors.white),
+                                SizedBox(width: 12),
+                                Text('Email copied to clipboard'),
+                              ],
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            duration: const Duration(seconds: 2),
                           ),
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(8),
-                  child: Icon(
-                    Icons.copy,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        );
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Icon(
+                      Icons.copy,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -877,6 +826,85 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildQuickActions(UserModel user) {
+    if (user.isGuest) {
+      return Column(
+        children: [
+          // Upgrade Account Banner
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(16.w),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Theme.of(context).colorScheme.primary,
+                  Theme.of(context).colorScheme.primary.withValues(alpha: 0.8),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16.r),
+            ),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.upgrade_outlined,
+                  color: Colors.white,
+                  size: 32.sp,
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  'Upgrade Your Account',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  'Create an account to sync your data across devices',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: 12.h),
+                ElevatedButton(
+                  onPressed: () => _showUpgradeDialog(user),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                  ),
+                  child: const Text('Upgrade Now'),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 16.h),
+          // Regular actions
+          Row(
+            children: [
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.edit_outlined,
+                  label: 'Edit Profile',
+                  onTap: () => _showEditProfileBottomSheet(user),
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: _buildActionButton(
+                  icon: Icons.share_outlined,
+                  label: 'Share',
+                  onTap: () => _shareProfile(user),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
     return Row(
       children: [
         Expanded(
@@ -886,7 +914,7 @@ class _ProfilePageState extends State<ProfilePage> {
             onTap: () => _showEditProfileBottomSheet(user),
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12.w),
         Expanded(
           child: _buildActionButton(
             icon: Icons.share_outlined,
@@ -914,7 +942,7 @@ class _ProfilePageState extends State<ProfilePage> {
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant.withOpacity(0.5),
+              color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
             ),
           ),
           child: Column(
@@ -942,7 +970,7 @@ class _ProfilePageState extends State<ProfilePage> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Theme.of(context).colorScheme.shadow.withOpacity(0.05),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -965,7 +993,7 @@ class _ProfilePageState extends State<ProfilePage> {
             value: AppFormatters.dateShort(user.createdAt),
           ),
           const SizedBox(height: 12),
-          Divider(color: Theme.of(context).dividerColor.withOpacity(0.3)),
+          Divider(color: Theme.of(context).dividerColor.withValues(alpha: 0.3)),
           const SizedBox(height: 12),
           _buildInfoTile(
             icon: Icons.update_outlined,
@@ -989,7 +1017,7 @@ class _ProfilePageState extends State<ProfilePage> {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: iconColor.withOpacity(0.1),
+            color: iconColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, size: 20, color: iconColor),

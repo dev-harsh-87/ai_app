@@ -14,9 +14,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthCheckRequested>(_onAuthCheckRequested);
     on<AuthLoginRequested>(_onAuthLoginRequested);
     on<AuthRegisterRequested>(_onAuthRegisterRequested);
+    on<AuthGuestLoginRequested>(_onAuthGuestLoginRequested);
     on<AuthLogoutRequested>(_onAuthLogoutRequested);
     on<AuthPasswordResetRequested>(_onAuthPasswordResetRequested);
     on<AuthProfileUpdateRequested>(_onAuthProfileUpdateRequested);
+    on<AuthUpgradeGuestRequested>(_onAuthUpgradeGuestRequested);
 
     _authStateSubscription = _authRepository.authStateChanges.listen((user) {
       if (user != null) {
@@ -85,6 +87,28 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  Future<void> _onAuthGuestLoginRequested(
+    AuthGuestLoginRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    print('🔄 AuthBloc: Guest login requested');
+    emit(AuthLoading());
+    try {
+      print('🔄 AuthBloc: Calling signInAnonymously...');
+      final user = await _authRepository.signInAnonymously();
+      if (user != null) {
+        print('✅ AuthBloc: Guest login successful, emitting AuthAuthenticated');
+        emit(AuthAuthenticated(user: user));
+      } else {
+        print('❌ AuthBloc: signInAnonymously returned null');
+        emit(const AuthError(message: 'Failed to sign in as guest'));
+      }
+    } catch (e) {
+      print('❌ AuthBloc: Exception during guest login: $e');
+      emit(AuthError(message: e.toString()));
+    }
+  }
+
   Future<void> _onAuthLogoutRequested(
     AuthLogoutRequested event,
     Emitter<AuthState> emit,
@@ -131,6 +155,27 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       } catch (e) {
         emit(AuthError(message: e.toString()));
       }
+    }
+  }
+
+  Future<void> _onAuthUpgradeGuestRequested(
+    AuthUpgradeGuestRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(AuthLoading());
+    try {
+      final user = await _authRepository.upgradeGuestUser(
+        email: event.email,
+        password: event.password,
+        name: event.name,
+      );
+      if (user != null) {
+        emit(AuthAuthenticated(user: user));
+      } else {
+        emit(AuthError(message: 'Failed to upgrade account'));
+      }
+    } catch (e) {
+      emit(AuthError(message: e.toString()));
     }
   }
 

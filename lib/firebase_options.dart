@@ -51,28 +51,28 @@ class DefaultFirebaseOptions {
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCHe8EZnGCpqfuJhAjieC3bMghEFL5kuNU',
-    appId: '1:616803876269:android:20c1e8bfa2b3f00c31b524',
-    messagingSenderId: '616803876269',
-    projectId: 'wallet-mate-7e1d1',
-    storageBucket: 'wallet-mate-7e1d1.firebasestorage.app',
+    apiKey: 'AIzaSyBphn8bw2U2vt4ZDNCyTloewuXH5_fe8DA',
+    appId: '1:151155444347:android:8c8d34d0e0c0e90b79b0de',
+    messagingSenderId: '151155444347',
+    projectId: 'spendo-b9086',
+    storageBucket: 'spendo-b9086.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyBFRlc6Jw0qC8Hl9K9VWSQWxeXH0bNeibM',
-    appId: '1:616803876269:ios:e3f138c7f0f3262931b524',
-    messagingSenderId: '616803876269',
-    projectId: 'wallet-mate-7e1d1',
-    storageBucket: 'wallet-mate-7e1d1.firebasestorage.app',
-    iosBundleId: 'com.tbg.walletMate',
+    apiKey: 'AIzaSyD-2D63Xu8DE88iUR6mraxppyF9VAeE4qE',
+    appId: '1:151155444347:ios:1b1f366181b1105979b0de',
+    messagingSenderId: '151155444347',
+    projectId: 'spendo-b9086',
+    storageBucket: 'spendo-b9086.firebasestorage.app',
+    iosBundleId: 'com.tbg.spendo',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'AIzaSyBFRlc6Jw0qC8Hl9K9VWSQWxeXH0bNeibM',
-    appId: '1:616803876269:ios:bc93db9efe07373231b524',
-    messagingSenderId: '616803876269',
-    projectId: 'wallet-mate-7e1d1',
-    storageBucket: 'wallet-mate-7e1d1.firebasestorage.app',
+    apiKey: 'AIzaSyD-2D63Xu8DE88iUR6mraxppyF9VAeE4qE',
+    appId: '1:151155444347:ios:5a5b9c2133e4ae9d79b0de',
+    messagingSenderId: '151155444347',
+    projectId: 'spendo-b9086',
+    storageBucket: 'spendo-b9086.firebasestorage.app',
     iosBundleId: 'com.tbg.expenseTracker',
   );
 

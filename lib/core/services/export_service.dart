@@ -77,13 +77,13 @@ class ExportService {
       final csvString = const ListToCsvConverter().convert(csvData);
 
       final dir = await _getExportDirectory();
-      final fileName = 'ExpenseReport_${DateTime.now().millisecondsSinceEpoch}.csv';
+      final fileName = 'TransactionReport_${DateTime.now().millisecondsSinceEpoch}.csv';
       final file = File('${dir.path}/$fileName');
       await file.writeAsString(csvString);
 
       // Share + optional open
       await Share.shareXFiles([XFile(file.path)],
-          text: 'Expense Report (CSV)', subject: 'Expense Report');
+          text: 'Transaction Report (CSV)', subject: 'Transaction Report');
       await OpenFilex.open(file.path);
 
       return file.path;
@@ -98,7 +98,7 @@ class ExportService {
     try {
       await _requestStoragePermission();
       final dir = await _getExportDirectory();
-      final fileName = 'ExpenseReport_${DateTime.now().millisecondsSinceEpoch}.pdf';
+      final fileName = 'TransactionReport_${DateTime.now().millisecondsSinceEpoch}.pdf';
       final file = File('${dir.path}/$fileName');
 
       final pdf = pw.Document();
@@ -118,7 +118,7 @@ class ExportService {
           build: (pw.Context context) => [
             pw.Header(
               level: 0,
-              child: pw.Text('Expense Report',
+              child: pw.Text('Transaction Report',
                   style: pw.TextStyle(
                       fontSize: 22, fontWeight: pw.FontWeight.bold)),
             ),
@@ -164,7 +164,7 @@ class ExportService {
       await file.writeAsBytes(await pdf.save());
 
       await Share.shareXFiles([XFile(file.path)],
-          text: 'Expense Report (PDF)', subject: 'Expense Report');
+          text: 'Transaction Report (PDF)', subject: 'Transaction Report');
       await OpenFilex.open(file.path);
 
       return file.path;

@@ -19,7 +19,7 @@ class ExpenseRepository {
           );
       return docRef.id;
     } catch (e) {
-      throw Exception('Failed to add expense: $e');
+      throw Exception('Failed to add transaction: $e');
     }
   }
 
@@ -37,7 +37,7 @@ class ExpenseRepository {
             updatedAt: DateTime.now(),
           ).toFirestore());
     } catch (e) {
-      throw Exception('Failed to update expense: $e');
+      throw Exception('Failed to update transaction: $e');
     }
   }
 
@@ -49,7 +49,7 @@ class ExpenseRepository {
     try {
       await _firestore.collection('expenses').doc(expenseId).delete();
     } catch (e) {
-      throw Exception('Failed to delete expense: $e');
+      throw Exception('Failed to delete transaction: $e');
     }
   }
 
@@ -73,7 +73,7 @@ class ExpenseRepository {
       
       await batch.commit();
     } catch (e) {
-      throw Exception('Failed to delete all expenses: $e');
+      throw Exception('Failed to delete all transactions: $e');
     }
   }
 
@@ -89,7 +89,7 @@ class ExpenseRepository {
       }
       return null;
     } catch (e) {
-      throw Exception('Failed to get expense: $e');
+      throw Exception('Failed to get transaction: $e');
     }
   }
 
@@ -167,7 +167,7 @@ class ExpenseRepository {
         throw error;
       });
     } catch (e) {
-      return Stream.error('Failed to get expenses: $e');
+      return Stream.error('Failed to get transactions: $e');
     }
   }
 
@@ -227,7 +227,7 @@ class ExpenseRepository {
 
       return expenses;
     } catch (e) {
-      throw Exception('Failed to get expenses: $e');
+      throw Exception('Failed to get transactions: $e');
     }
   }
 
@@ -265,7 +265,7 @@ class ExpenseRepository {
       }
       return total;
     } catch (e) {
-      throw Exception('Failed to get total expenses: $e');
+      throw Exception('Failed to get total transactions: $e');
     }
   }
 
@@ -301,7 +301,7 @@ class ExpenseRepository {
 
       return categoryTotals;
     } catch (e) {
-      throw Exception('Failed to get expenses by category: $e');
+      throw Exception('Failed to get transaction by category: $e');
     }
   }
 }

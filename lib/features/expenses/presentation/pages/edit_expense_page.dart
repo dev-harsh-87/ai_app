@@ -1,3 +1,4 @@
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'dart:io';
 
 import 'package:expense_tracker/core/utils/formatters.dart';
@@ -10,6 +11,7 @@ import '../bloc/expense_bloc.dart';
 import '../bloc/expense_state.dart';
 import '../bloc/expense_event.dart';
 import '../../data/models/expense_model.dart';
+import '../../../../core/services/currency_service.dart';
 
 class EditExpensePage extends StatefulWidget {
   final String expenseId;
@@ -162,7 +164,9 @@ class _EditExpensePageState extends State<EditExpensePage> {
   void _populateFields(ExpenseModel expense) {
     _titleController.text = expense.title;
     _descriptionController.text = expense.description;
-    _amountController.text = expense.amount.toString();
+    // Convert from base currency to display currency for editing
+    final displayAmount = CurrencyService.convertFromBase(context, expense.amount);
+    _amountController.text = displayAmount.toStringAsFixed(2);
     _selectedCategory = expense.category;
     _selectedDate = expense.date;
     _currentExpense = expense;
@@ -171,10 +175,14 @@ class _EditExpensePageState extends State<EditExpensePage> {
   void _onSavePressed() {
     if (_formKey.currentState?.validate() ?? false) {
       if (_currentExpense != null) {
+        final displayAmount = double.parse(_amountController.text);
+        // Convert from display currency to base currency for storage
+        final baseAmount = CurrencyService.convertToBase(context, displayAmount);
+        
         final updatedExpense = _currentExpense!.copyWith(
           title: _titleController.text.trim(),
           description: _descriptionController.text.trim(),
-          amount: double.parse(_amountController.text),
+          amount: baseAmount, // Store in base currency (USD)
           category: _selectedCategory,
           date: _selectedDate,
           updatedAt: DateTime.now(),
@@ -189,8 +197,8 @@ class _EditExpensePageState extends State<EditExpensePage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Expense'),
-        content: const Text('Are you sure you want to delete this expense? This action cannot be undone.'),
+        title: const Text('Delete Transaction'),
+        content: const Text('Are you sure you want to delete this transaction? This action cannot be undone.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
@@ -232,7 +240,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
       extendBody: true,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Edit Expense'),
+        title: const Text('Edit Transaction'),
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: _safePop,
@@ -295,18 +303,18 @@ class _EditExpensePageState extends State<EditExpensePage> {
                       size: 64,
                       color: Theme.of(context).colorScheme.error,
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16.h),
                     Text(
-                      'Error loading expense',
+                      'Error loading transaction',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8.h),
                     Text(
                       state.message,
                       style: Theme.of(context).textTheme.bodyMedium,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16.h),
                     ElevatedButton(
                       onPressed: _safePop,
                       child: const Text('Go Back'),
@@ -319,12 +327,12 @@ class _EditExpensePageState extends State<EditExpensePage> {
             return Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.all(16.w),
                 children: [
                   // Amount Field
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.all(16.w),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -332,7 +340,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                             'Amount',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          const SizedBox(height: 8),
+                          SizedBox(height: 8.h),
                           TextFormField(
                             controller: _amountController,
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -341,7 +349,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                               color: Theme.of(context).colorScheme.primary,
                             ),
                             decoration: InputDecoration(
-                              prefixText: '\$ ',
+                              prefixText: '${CurrencyService.getCurrentCurrency(context).symbol} ',
                               prefixStyle: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                 fontWeight: FontWeight.bold,
                                 color: Theme.of(context).colorScheme.primary,
@@ -364,7 +372,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
 
                   // Title Field
                   TextFormField(
@@ -380,7 +388,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
 
                   // Description Field
                   TextFormField(
@@ -392,12 +400,12 @@ class _EditExpensePageState extends State<EditExpensePage> {
                       alignLabelWithHint: true,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
 
                   // Category Selection
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: EdgeInsets.all(16.w),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -405,7 +413,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                             'Category',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          const SizedBox(height: 16),
+                          SizedBox(height: 16.h),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
@@ -416,7 +424,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(ExpenseCategory.getIcon(category)),
-                                    const SizedBox(width: 4),
+                                    SizedBox(width: 4.w),
                                     Text(category),
                                   ],
                                 ),
@@ -435,7 +443,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
 
                   // Date Selection
                   Card(
@@ -447,7 +455,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                       onTap: _selectDate,
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  SizedBox(height: 32.h),
 
                   // Save Button
                   ElevatedButton(
@@ -465,7 +473,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                               Text('Saving...'),
                             ],
                           )
-                        : const Text('Update Expense'),
+                        : const Text('Update Transaction'),
                   ),
                 ],
               ),

@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:formz/formz.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_state.dart';
 import '../bloc/auth_event.dart';
-import '../widgets/email_input.dart';
-import '../widgets/password_input.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -39,6 +37,10 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  void _onGuestLoginPressed() {
+    context.read<AuthBloc>().add(AuthGuestLoginRequested());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -57,38 +59,38 @@ class _LoginPageState extends State<LoginPage> {
         },
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(24.w),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: 48),
+                  SizedBox(height: 48.h),
                   // Logo and Title
                   Center(
                     child: Column(
                       children: [
                         Container(
-                          width: 80,
-                          height: 80,
+                          width: 80.w,
+                          height: 80.h,
                           decoration: BoxDecoration(
                             color: Theme.of(context).colorScheme.primary,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(20.r),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.account_balance_wallet,
-                            size: 40,
+                            size: 40.sp,
                             color: Colors.white,
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        SizedBox(height: 24.h),
                         Text(
                           'Welcome Back!',
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8.h),
                         Text(
-                          'Sign in to continue tracking your expenses',
+                          'Sign in to continue tracking your transactions',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
@@ -97,7 +99,7 @@ class _LoginPageState extends State<LoginPage> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 48),
+                  SizedBox(height: 48.h),
                   // Email Field
                   TextFormField(
                     controller: _emailController,
@@ -116,7 +118,7 @@ class _LoginPageState extends State<LoginPage> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
                   // Password Field
                   TextFormField(
                     controller: _passwordController,
@@ -145,7 +147,7 @@ class _LoginPageState extends State<LoginPage> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8.h),
                   // Forgot Password
                   // Align(
                   //   alignment: Alignment.centerRight,
@@ -156,23 +158,54 @@ class _LoginPageState extends State<LoginPage> {
                   //     child: const Text('Forgot Password?'),
                   //   ),
                   // ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24.h),
                   // Login Button
                   BlocBuilder<AuthBloc, AuthState>(
                     builder: (context, state) {
                       return ElevatedButton(
                         onPressed: state is AuthLoading ? null : _onLoginPressed,
                         child: state is AuthLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                            ? SizedBox(
+                                height: 20.h,
+                                width: 20.w,
+                                child: const CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Text('Sign In'),
                       );
                     },
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 16.h),
+                  // Guest Login Button
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, state) {
+                      return OutlinedButton.icon(
+                        onPressed: state is AuthLoading ? null : _onGuestLoginPressed,
+                        icon: const Icon(Icons.person_outline),
+                        label: const Text('Continue as Guest'),
+                        style: OutlinedButton.styleFrom(
+                          padding: EdgeInsets.symmetric(vertical: 16.h),
+                        ),
+                      );
+                    },
+                  ),
+                  SizedBox(height: 16.h),
+                  // Divider
+                  Row(
+                    children: [
+                      const Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
+                        child: Text(
+                          'OR',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const Expanded(child: Divider()),
+                    ],
+                  ),
+                  SizedBox(height: 16.h),
                   // Register Link
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -192,48 +225,6 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  void _showForgotPasswordDialog() {
-    final emailController = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Reset Password'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Enter your email address to receive a password reset link.'),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: emailController,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.email_outlined),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              if (emailController.text.isNotEmpty) {
-                context.read<AuthBloc>().add(
-                      AuthPasswordResetRequested(email: emailController.text.trim()),
-                    );
-                Navigator.of(context).pop();
-              }
-            },
-            child: const Text('Send'),
-          ),
-        ],
       ),
     );
   }

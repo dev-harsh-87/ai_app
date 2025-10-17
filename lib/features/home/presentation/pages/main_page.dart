@@ -1,14 +1,9 @@
-import 'dart:io';
-
 import 'package:expense_tracker/core/services/ad_manager.dart';
-import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../../expenses/presentation/pages/expense_list_page.dart';
 import '../../../analytics/presentation/pages/analytics_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
-import '../../../settings/presentation/pages/settings_page.dart';
 import '../widgets/dashboard_widget.dart';
 import 'package:go_router/go_router.dart';
 
@@ -171,7 +166,7 @@ class _BannerAdWidget extends StatelessWidget {
         color: Theme.of(context).scaffoldBackgroundColor,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 4,
             offset: const Offset(0, -2),
           ),

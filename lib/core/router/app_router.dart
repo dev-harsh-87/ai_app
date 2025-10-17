@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/bloc/auth_state.dart';
 import '../../features/auth/presentation/pages/splash_page.dart';
@@ -15,6 +13,9 @@ import '../../features/expenses/presentation/pages/expense_list_page.dart';
 import '../../features/expenses/presentation/pages/expense_detail_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
+import '../../features/settings/presentation/pages/privacy_policy_page.dart';
+import '../../features/settings/presentation/pages/help_center_page.dart';
+import '../../features/settings/presentation/pages/terms_of_service_page.dart';
 import '../../features/analytics/presentation/pages/analytics_page.dart';
 
 class AppRouter {
@@ -25,22 +26,28 @@ class AppRouter {
       redirect: (context, state) {
         final authState = authBloc.state;
         final isLoggedIn = authState is AuthAuthenticated;
+        final isLoading = authState is AuthLoading;
+        
+        // Don't redirect during loading states to prevent interrupting operations
+        if (isLoading) {
+          return null;
+        }
         
         // If user is not logged in and trying to access protected routes
-        if (!isLoggedIn && 
-            !state.matchedLocation.startsWith('/login') && 
-            !state.matchedLocation.startsWith('/register') &&
-            state.matchedLocation != '/splash') {
-          return '/login';
-        }
-        
-        // If user is logged in and trying to access auth routes
-        if (isLoggedIn && 
-            (state.matchedLocation.startsWith('/login') || 
-             state.matchedLocation.startsWith('/register') ||
-             state.matchedLocation == '/splash')) {
-          return '/home';
-        }
+        // if (!isLoggedIn &&
+        //     !state.matchedLocation.startsWith('/login') &&
+        //     !state.matchedLocation.startsWith('/register') &&
+        //     state.matchedLocation != '/splash') {
+        //   return '/login';
+        // }
+        //
+        // // If user is logged in and trying to access auth routes
+        // if (isLoggedIn &&
+        //     (state.matchedLocation.startsWith('/login') ||
+        //      state.matchedLocation.startsWith('/register') ||
+        //      state.matchedLocation == '/splash')) {
+        //   return '/home';
+        // }
         
         return null;
       },
@@ -94,6 +101,18 @@ class AppRouter {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
+        path: '/privacy-policy',
+        builder: (context, state) => const PrivacyPolicyPage(),
+      ),
+      GoRoute(
+        path: '/help-center',
+        builder: (context, state) => const HelpCenterPage(),
+      ),
+      GoRoute(
+        path: '/terms-of-service',
+        builder: (context, state) => const TermsOfServicePage(),
       ),
     ],
     );

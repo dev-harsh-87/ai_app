@@ -62,6 +62,42 @@ class AuthRepository {
     }
   }
 
+  Future<UserModel?> signInAnonymously() async {
+    try {
+      print('🔄 Starting anonymous sign in...');
+      final credential = await _firebaseAuth.signInAnonymously();
+      print('✅ Anonymous sign in successful: ${credential.user?.uid}');
+
+      if (credential.user != null) {
+        final user = UserModel(
+          id: credential.user!.uid,
+          email: null,
+          name: 'Guest User',
+          isGuest: true,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+
+        print('🔄 Storing guest user data in Firestore...');
+        // Store guest user data in Firestore
+        await _firestore
+            .collection('users')
+            .doc(credential.user!.uid)
+            .set(user.toFirestore());
+        print('✅ Guest user data stored successfully');
+
+        return user;
+      }
+      return null;
+    } on FirebaseAuthException catch (e) {
+      print('❌ Firebase Auth Error: ${e.code} - ${e.message}');
+      throw _handleAuthException(e);
+    } catch (e) {
+      print('❌ Unexpected Error: $e');
+      rethrow;
+    }
+  }
+
   Future<void> signOut() async {
     await _firebaseAuth.signOut();
   }
@@ -105,6 +141,49 @@ class AuthRepository {
   Future<void> resetPassword(String email) async {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      throw _handleAuthException(e);
+    }
+  }
+
+  Future<UserModel?> upgradeGuestUser({
+    required String email,
+    required String password,
+    required String name,
+  }) async {
+    try {
+      final currentUser = _firebaseAuth.currentUser;
+      if (currentUser == null || !currentUser.isAnonymous) {
+        throw Exception('No guest user to upgrade');
+      }
+
+      // Link email/password credentials to anonymous account
+      final credential = EmailAuthProvider.credential(
+        email: email,
+        password: password,
+      );
+
+      final userCredential = await currentUser.linkWithCredential(credential);
+
+      if (userCredential.user != null) {
+        final user = UserModel(
+          id: userCredential.user!.uid,
+          email: email,
+          name: name,
+          isGuest: false,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+
+        // Update user data in Firestore
+        await _firestore
+            .collection('users')
+            .doc(userCredential.user!.uid)
+            .update(user.toFirestore());
+
+        return user;
+      }
+      return null;
     } on FirebaseAuthException catch (e) {
       throw _handleAuthException(e);
     }

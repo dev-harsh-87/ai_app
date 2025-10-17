@@ -3,17 +3,19 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 class UserModel extends Equatable {
   final String id;
-  final String email;
+  final String? email;
   final String name;
   final String? photoUrl;
+  final bool isGuest;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   const UserModel({
     required this.id,
-    required this.email,
+    this.email,
     required this.name,
     this.photoUrl,
+    this.isGuest = false,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -22,9 +24,10 @@ class UserModel extends Equatable {
     final data = doc.data() as Map<String, dynamic>;
     return UserModel(
       id: doc.id,
-      email: data['email'] ?? '',
-      name: data['name'] ?? '',
+      email: data['email'],
+      name: data['name'] ?? 'Guest User',
       photoUrl: data['photoUrl'],
+      isGuest: data['isGuest'] ?? false,
       createdAt: (data['createdAt'] as Timestamp).toDate(),
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
     );
@@ -35,6 +38,7 @@ class UserModel extends Equatable {
       'email': email,
       'name': name,
       'photoUrl': photoUrl,
+      'isGuest': isGuest,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
     };
@@ -45,6 +49,7 @@ class UserModel extends Equatable {
     String? email,
     String? name,
     String? photoUrl,
+    bool? isGuest,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -53,11 +58,12 @@ class UserModel extends Equatable {
       email: email ?? this.email,
       name: name ?? this.name,
       photoUrl: photoUrl ?? this.photoUrl,
+      isGuest: isGuest ?? this.isGuest,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
   @override
-  List<Object?> get props => [id, email, name, photoUrl, createdAt, updatedAt];
+  List<Object?> get props => [id, email, name, photoUrl, isGuest, createdAt, updatedAt];
 }

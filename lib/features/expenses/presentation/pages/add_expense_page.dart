@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import '../bloc/expense_bloc.dart';
 import '../bloc/expense_state.dart';
 import '../bloc/expense_event.dart';
 import '../../data/models/expense_model.dart';
+import '../../../../core/services/currency_service.dart';
 
 class AddExpensePage extends StatefulWidget {
   const AddExpensePage({super.key});
@@ -157,12 +159,16 @@ class _AddExpensePageState extends State<AddExpensePage> {
 
   void _onSavePressed() {
     if (_formKey.currentState?.validate() ?? false) {
+      final displayAmount = double.parse(_amountController.text);
+      // Convert from display currency to base currency for storage
+      final baseAmount = CurrencyService.convertToBase(context, displayAmount);
+      
       final expense = ExpenseModel(
         id: '',
         userId: '',
         title: _titleController.text.trim(),
         description: _descriptionController.text.trim(),
-        amount: double.parse(_amountController.text),
+        amount: baseAmount, // Store in base currency (USD)
         category: _selectedCategory,
         transactionType: _selectedTransactionType,
         date: _selectedDate,
@@ -242,13 +248,13 @@ class _AddExpensePageState extends State<AddExpensePage> {
               Expanded(
                 child: SingleChildScrollView(
                   child: Padding(
-                    padding: const EdgeInsets.all(16.0),
+                    padding: EdgeInsets.all(16.w),
                     child: Column(
                       children: [
                         // Amount Field
                         Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(16),
+                            padding: EdgeInsets.all(16.w),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -256,7 +262,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                   'Amount',
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
-                                const SizedBox(height: 8),
+                                SizedBox(height: 8.h),
                                 TextFormField(
                                   controller: _amountController,
                                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -265,7 +271,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                     color: Theme.of(context).colorScheme.primary,
                                   ),
                                   decoration: InputDecoration(
-                                    prefixText: '\$ ',
+                                    prefixText: '${CurrencyService.getCurrentCurrency(context).symbol} ',
                                     prefixStyle: Theme.of(context).textTheme.headlineMedium?.copyWith(
                                       fontWeight: FontWeight.bold,
                                       color: Theme.of(context).colorScheme.primary,
@@ -288,7 +294,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.h),
 
                         // Title Field
                         TextFormField(
@@ -304,7 +310,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.h),
 
                         // Description Field
                         TextFormField(
@@ -316,12 +322,12 @@ class _AddExpensePageState extends State<AddExpensePage> {
                             alignLabelWithHint: true,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.h),
 
                         // Transaction Type Selection
                         Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(16),
+                            padding: EdgeInsets.all(16.w),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -329,7 +335,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                   'Transaction Type',
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
-                                const SizedBox(height: 16),
+                                SizedBox(height: 16.h),
                                 Row(
                                   children: TransactionType.types.map((type) {
                                     final isSelected = type == _selectedTransactionType;
@@ -353,7 +359,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                                         : Colors.green)
                                                     : null,
                                               ),
-                                              const SizedBox(width: 4),
+                                              SizedBox(width: 4.w),
                                               Text(type),
                                             ],
                                           ),
@@ -377,12 +383,12 @@ class _AddExpensePageState extends State<AddExpensePage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.h),
 
                         // Category Selection
                         Card(
                           child: Padding(
-                            padding: const EdgeInsets.all(16),
+                            padding: EdgeInsets.all(16.w),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -390,7 +396,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                   'Category',
                                   style: Theme.of(context).textTheme.titleMedium,
                                 ),
-                                const SizedBox(height: 16),
+                                SizedBox(height: 16.h),
                                 Wrap(
                                   spacing: 8,
                                   runSpacing: 8,
@@ -401,7 +407,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Text(ExpenseCategory.getIcon(category)),
-                                          const SizedBox(width: 4),
+                                          SizedBox(width: 4.w),
                                           Text(category),
                                         ],
                                       ),
@@ -420,7 +426,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.h),
 
                         // Date Selection
                         Card(
@@ -432,7 +438,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                             onTap: _selectDate,
                           ),
                         ),
-                        const SizedBox(height: 32),
+                        SizedBox(height: 32.h),
 
                         // Save Button
                         BlocBuilder<ExpenseBloc, ExpenseState>(
@@ -452,7 +458,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                         Text('Saving...'),
                                       ],
                                     )
-                                  : const Text('Save Expense'),
+                                  : const Text('Save Transaction'),
                             );
                           },
                         ),
@@ -488,7 +494,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
       // Or show an error message (optional):
       // return Container(
       //   alignment: Alignment.center,
-      //   padding: const EdgeInsets.all(16),
+      //   padding: EdgeInsets.all(16.w),
       //   child: Text(
       //     'Ads unavailable',
       //     style: TextStyle(color: Colors.grey[400], fontSize: 12),

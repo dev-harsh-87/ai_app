@@ -1,11 +1,8 @@
-import 'dart:io';
-
-import 'package:expense_tracker/core/utils/formatters.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:expense_tracker/core/services/currency_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:intl/intl.dart';
 import '../bloc/analytics_bloc.dart';
 import '../bloc/analytics_state.dart';
@@ -23,12 +20,6 @@ class _AnalyticsPageState extends State<AnalyticsPage>
   late TabController _tabController;
   int _selectedPeriod = 0; // 0: Daily, 1: Weekly, 2: Monthly, 3: Yearly
 
-  BannerAd? _bannerAd;
-  bool _isBannerLoaded = false;
-  bool _isLoadingAd = false;
-  int _loadAttempts = 0;
-  static const int _maxLoadAttempts = 3;
-
   @override
   void initState() {
     super.initState();
@@ -43,12 +34,6 @@ class _AnalyticsPageState extends State<AnalyticsPage>
       debugPrint('Analytics Page: Loading daily data on first frame');
       // Force reset to initial state and load daily data
       context.read<AnalyticsBloc>().add(AnalyticsDailyRequested(date: DateTime.now()));
-    });
-
-    Future.delayed(const Duration(milliseconds: 100), () {
-      if (mounted) {
-        _loadBannerAd();
-      }
     });
   }
 
@@ -79,97 +64,6 @@ class _AnalyticsPageState extends State<AnalyticsPage>
     }
   }
 
-  void _loadBannerAd() {
-    if (_isLoadingAd || _loadAttempts >= _maxLoadAttempts) {
-      debugPrint('⚠️ Ad loading skipped. isLoading: $_isLoadingAd, attempts: $_loadAttempts');
-      return;
-    }
-
-    _isLoadingAd = true;
-    _loadAttempts++;
-
-    debugPrint('🔄 Loading banner ad... (Attempt $_loadAttempts/$_maxLoadAttempts)');
-
-    // Dispose previous ad if exists
-    _bannerAd?.dispose();
-
-    _bannerAd = BannerAd(
-      adUnitId: _getAdUnitId(),
-      size: AdSize.banner,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          debugPrint('✅ Banner Ad loaded successfully on attempt $_loadAttempts');
-          if (mounted) {
-            setState(() {
-              _isBannerLoaded = true;
-              _isLoadingAd = false;
-            });
-          }
-        },
-        onAdFailedToLoad: (ad, error) {
-          debugPrint('❌ Banner Ad failed to load (Attempt $_loadAttempts)');
-          debugPrint('Error Code: ${error.code} - ${_getErrorMessage(error.code)}');
-          debugPrint('Error Message: ${error.message}');
-          debugPrint('Error Domain: ${error.domain}');
-
-          _isLoadingAd = false;
-          ad.dispose();
-
-          // Retry with exponential backoff
-          if (_loadAttempts < _maxLoadAttempts) {
-            final delaySeconds = _loadAttempts * 30; // 30s, 60s, 90s
-            debugPrint('🔄 Retrying in $delaySeconds seconds...');
-
-            Future.delayed(Duration(seconds: delaySeconds), () {
-              if (mounted && !_isBannerLoaded) {
-                _loadBannerAd();
-              }
-            });
-          } else {
-            debugPrint('⛔ Max retry attempts reached. Giving up on ads.');
-          }
-        },
-        onAdOpened: (ad) => debugPrint('📖 Banner Ad opened'),
-        onAdClosed: (ad) => debugPrint('📕 Banner Ad closed'),
-        onAdImpression: (ad) => debugPrint('👁️ Banner Ad impression recorded'),
-        onAdWillDismissScreen: (ad) => debugPrint('⬇️ Banner Ad will dismiss screen'),
-        onPaidEvent: (ad, valueMicros, precision, currencyCode) {
-          debugPrint('💰 Paid event: $valueMicros $currencyCode');
-        },
-      ),
-    )..load();
-  }
-
-  String _getAdUnitId() {
-    // Use different test ad unit IDs for different platforms
-    if (Platform.isAndroid) {
-      return AppFormatters.androidBannerId;
-    } else if (Platform.isIOS) {
-      return AppFormatters.iosBannerId;
-    }
-    throw UnsupportedError('Unsupported platform');
-  }
-
-  String _getErrorMessage(int code) {
-    switch (code) {
-      case 0:
-        return 'Internal error';
-      case 1:
-        return 'Invalid request';
-      case 2:
-        return 'Network error';
-      case 3:
-        return 'No fill (no ads available)';
-      case 4:
-        return 'Invalid ad unit ID';
-      case 5:
-        return 'Ad already loaded';
-      default:
-        return 'Unknown error';
-    }
-  }
-
   Widget _buildKpiRow(double total, Map<String, double> chartData) {
     String topCategory = '-';
     double topAmount = 0;
@@ -181,8 +75,8 @@ class _AnalyticsPageState extends State<AnalyticsPage>
       topAmount = entry.value;
     }
 
-    final totalFmt = '\$${total.toStringAsFixed(2)}';
-    final topFmt = topAmount > 0 ? '\$${topAmount.toStringAsFixed(2)}' : '-';
+    final totalFmt = CurrencyService.formatCurrency(context, total);
+    final topFmt = topAmount > 0 ? CurrencyService.formatCurrency(context, topAmount) : '-';
     final categoriesCount = chartData.length;
 
     return LayoutBuilder(
@@ -416,7 +310,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '\$${amount.toStringAsFixed(2)}',
+                  CurrencyService.formatCurrency(context, amount),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     fontSize: 16.sp,
@@ -463,7 +357,6 @@ class _AnalyticsPageState extends State<AnalyticsPage>
   @override
   void dispose() {
     _tabController.dispose();
-    _bannerAd?.dispose();
     super.dispose();
   }
 
@@ -475,7 +368,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
           children: [
             // Period Selection
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.all(16.w),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -562,27 +455,6 @@ class _AnalyticsPageState extends State<AnalyticsPage>
     );
   }
 
-  Widget _buildBannerAdSection() {
-    if (_isBannerLoaded && _bannerAd != null) {
-      return Container(
-        alignment: Alignment.center,
-        width: _bannerAd!.size.width.toDouble(),
-        height: _bannerAd!.size.height.toDouble(),
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade300),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: AdWidget(ad: _bannerAd!),
-      );
-    } else if (_isLoadingAd || _loadAttempts < _maxLoadAttempts) {
-      // Show loading placeholder
-      return SizedBox.shrink();
-    } else {
-      // Max attempts reached - show nothing or error message
-      return const SizedBox.shrink();
-    }
-  }
-
   Widget _buildAnalyticsContent(AnalyticsState state) {
     Map<String, double> data = {};
     String title = '';
@@ -593,24 +465,24 @@ class _AnalyticsPageState extends State<AnalyticsPage>
     
     if (state is AnalyticsDailyLoaded && _selectedPeriod == 0) {
       data = state.data;
-      title = 'Daily Expenses';
+      title = 'Daily Transactions';
       subtitle = DateFormat('EEEE, MMMM d, y').format(state.date);
       stateMatchesPeriod = true;
     } else if (state is AnalyticsWeeklyLoaded && _selectedPeriod == 1) {
       data = state.data;
-      title = 'Weekly Expenses';
+      title = 'Weekly Transactions';
       final endOfWeek = state.startOfWeek.add(const Duration(days: 6));
       subtitle =
           '${DateFormat('MMM d').format(state.startOfWeek)} - ${DateFormat('MMM d, y').format(endOfWeek)}';
       stateMatchesPeriod = true;
     } else if (state is AnalyticsMonthlyLoaded && _selectedPeriod == 2) {
       data = state.data;
-      title = 'Monthly Expenses';
+      title = 'Monthly Transactions';
       subtitle = DateFormat('MMMM y').format(DateTime(state.year, state.month));
       stateMatchesPeriod = true;
     } else if (state is AnalyticsYearlyLoaded && _selectedPeriod == 3) {
       data = state.data;
-      title = 'Yearly Expenses';
+      title = 'Yearly Transactions';
       subtitle = state.year.toString();
       stateMatchesPeriod = true;
     }
@@ -633,14 +505,14 @@ class _AnalyticsPageState extends State<AnalyticsPage>
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: EdgeInsets.all(20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -656,7 +528,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16.h),
                   _buildKpiRow(total, chartData),
                 ],
               ),
@@ -667,10 +539,10 @@ class _AnalyticsPageState extends State<AnalyticsPage>
           // Pie Chart
           if (chartData.isNotEmpty) ...[
             Text(
-              'Expense Breakdown',
+              'Transaction Breakdown',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             Card(
               child: Padding(
                 padding: EdgeInsets.all(20.w),
@@ -710,7 +582,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
 
           // Category List
           Text('Categories', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.h),
           _buildCategoryGrid(chartData, total),
         ],
       ),
@@ -790,14 +662,14 @@ class _AnalyticsPageState extends State<AnalyticsPage>
               size: 64,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             Text(
               'No data available',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             Text(
-              'Add some expenses to see your analytics',
+              'Add some transactions to see your analytics',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -821,7 +693,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
               size: 64,
               color: Theme.of(context).colorScheme.error,
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             Text(
               'Error loading analytics',
               style: Theme.of(context).textTheme.titleLarge,
@@ -832,7 +704,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
               style: Theme.of(context).textTheme.bodyMedium,
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.h),
             ElevatedButton(
               onPressed: _loadAnalytics,
               child: const Text('Retry'),

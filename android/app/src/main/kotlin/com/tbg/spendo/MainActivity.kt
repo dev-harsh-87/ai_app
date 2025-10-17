@@ -1,4 +1,4 @@
-package com.tbg.wallet_mate
+package com.tbg.spendo
 
 import io.flutter.embedding.android.FlutterActivity
 

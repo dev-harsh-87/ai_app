@@ -22,6 +22,10 @@ import 'features/auth/presentation/bloc/auth_event.dart';
 import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/expenses/data/repositories/expense_repository.dart';
 import 'features/analytics/data/repositories/analytics_repository.dart';
+import 'features/settings/presentation/bloc/currency_bloc.dart';
+import 'features/settings/presentation/bloc/currency_event.dart';
+import 'core/services/settings_service.dart';
+import 'core/services/currency_conversion_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -69,6 +73,9 @@ void main() async {
 
   // Initialize SharedPreferences
   final prefs = await SharedPreferences.getInstance();
+  
+  // Initialize Currency Conversion Service
+  await CurrencyConversionService.initialize();
 
   runApp(ExpenseTrackerApp(prefs: prefs));
 }
@@ -102,6 +109,9 @@ class ExpenseTrackerApp extends StatelessWidget {
             RepositoryProvider<AnalyticsRepository>(
               create: (context) => AnalyticsRepository(),
             ),
+            RepositoryProvider<SettingsService>(
+              create: (context) => SettingsService(prefs: prefs),
+            ),
           ],
           child: MultiBlocProvider(
             providers: [
@@ -123,11 +133,16 @@ class ExpenseTrackerApp extends StatelessWidget {
                   analyticsRepository: context.read<AnalyticsRepository>(),
                 ),
               ),
+              BlocProvider<CurrencyBloc>(
+                create: (context) => CurrencyBloc(
+                  settingsService: context.read<SettingsService>(),
+                )..add(CurrencyLoadRequested()),
+              ),
             ],
             child: BlocBuilder<ThemeBloc, ThemeState>(
               builder: (context, themeState) {
                 return MaterialApp.router(
-                  title: 'Expense Tracker',
+                  title: 'Transaction Tracker',
                   debugShowCheckedModeBanner: false,
                   theme: AppTheme.lightTheme,
                   darkTheme: AppTheme.darkTheme,

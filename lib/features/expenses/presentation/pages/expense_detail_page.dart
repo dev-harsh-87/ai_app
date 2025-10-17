@@ -12,6 +12,7 @@ import '../bloc/expense_bloc.dart';
 import '../bloc/expense_state.dart';
 import '../bloc/expense_event.dart';
 import '../../data/models/expense_model.dart';
+import '../../../../core/services/currency_service.dart';
 
 class ExpenseDetailPage extends StatefulWidget {
   final String expenseId;
@@ -166,7 +167,7 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
           if (state is ExpenseError) {
             return Scaffold(
               appBar: AppBar(
-                title: const Text('Expense Details'),
+                title: const Text('Transaction Details'),
                 leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _safePop),
               ),
               body: SafeArea(
@@ -178,7 +179,7 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                       children: [
                         Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.error),
                         const SizedBox(height: 12),
-                        Text('Failed to load expense', style: Theme.of(context).textTheme.titleLarge),
+                        Text('Failed to load transaction', style: Theme.of(context).textTheme.titleLarge),
                         const SizedBox(height: 8),
                         Text(state.message, textAlign: TextAlign.center),
                         const SizedBox(height: 16),
@@ -196,11 +197,11 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
           if (state is ExpenseDetailLoaded) {
             final e = state.expense;
             final dateStr = DateFormat('EEEE, MMM d, y • hh:mm a').format(e.date);
-            final amountStr = '\$${e.amount.toStringAsFixed(2)}';
+            final amountStr = CurrencyService.formatCurrency(context, e.amount);
 
             return Scaffold(
               appBar: AppBar(
-                title: const Text('Expense Details'),
+                title: const Text('Transaction Details'),
                 leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _safePop),
               ),
               body: SafeArea(
@@ -361,86 +362,25 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                                     ),
                               ),
                           ]),
-                          const SizedBox(height: 20),
-
-                          // Actions
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: _safePop,
-                                  icon: const Icon(Icons.arrow_back),
-                                  label: const Text('Back'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: () {
-                                    final shareText = 'Expense: ${e.title}\nCategory: ${e.category}\nAmount: $amountStr\nDate: $dateStr';
-                                    Share.share(shareText, subject: 'Expense ${e.title}');
-                                  },
-                                  icon: const Icon(Icons.share_outlined),
-                                  label: const Text('Share'),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  onPressed: () => context.push('/edit-expense/${e.id}'),
-                                  icon: const Icon(Icons.edit),
-                                  label: const Text('Edit'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Theme.of(context).colorScheme.error,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  onPressed: () {
-                                    showDialog(
-                                      context: context,
-                                      builder: (ctx) => AlertDialog(
-                                        title: const Text('Delete Expense'),
-                                        content: const Text('Are you sure you want to delete this expense?'),
-                                        actions: [
-                                          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-                                          ElevatedButton(
-                                            onPressed: () {
-                                              Navigator.of(ctx).pop();
-                                              context.read<ExpenseBloc>().add(ExpenseDeleteRequested(expenseId: e.id));
-                                            },
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Theme.of(context).colorScheme.error,
-                                              foregroundColor: Colors.white,
-                                            ),
-                                            child: const Text('Delete'),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.delete_outline),
-                                  label: const Text('Delete'),
-                                ),
-                              ),
-                            ],
-                          ),
+                          // const SizedBox(height: 100), // Extra space for bottom actions
                         ],
                       ),
                     ],
                   ),
                 ),
               ),
-              bottomNavigationBar: SafeArea(
-                top: false,
-                  child: _buildBannerWidget()),
+              bottomNavigationBar: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Action Section
+                  _buildActionSection(e, amountStr, dateStr),
+                  // Banner Ad
+                  SafeArea(
+                    top: false,
+                    child: _buildBannerWidget(),
+                  ),
+                ],
+              ),
             );
           }
           return const Scaffold();
@@ -474,42 +414,6 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
       //   ),
       // );
     }
-  }
-
-  Widget _infoCard({required double width, required IconData icon, required String label, required String value}) {
-    return SizedBox(
-      width: width,
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceVariant,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: Theme.of(context).colorScheme.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    )),
-                    const SizedBox(height: 4),
-                    Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 
   Widget _sectionContainer({required List<Widget> children}) {
@@ -567,4 +471,179 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Divider(height: 1, color: Theme.of(context).dividerColor.withOpacity(0.3)),
       );
+
+  Widget _buildActionSection(ExpenseModel expense, String amountStr, String dateStr) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Action Header
+
+          
+          // Primary Actions Row
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () => context.push('/edit-expense/${expense.id}'),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Edit'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    final shareText = 'Transaction: ${expense.title}\nCategory: ${expense.category}\nAmount: $amountStr\nDate: $dateStr';
+                    Share.share(shareText, subject: 'Transaction ${expense.title}');
+                  },
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Share'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          
+          // Secondary Actions Row
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _safePop,
+                  icon: const Icon(Icons.arrow_back_outlined),
+                  label: const Text('Back'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _showDeleteDialog(expense),
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Delete'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                    side: BorderSide(color: Theme.of(context).colorScheme.error),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showDeleteDialog(ExpenseModel expense) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(
+              Icons.warning_amber_rounded,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            const SizedBox(width: 8),
+            const Text('Delete Transaction'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Are you sure you want to delete this transaction?'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.errorContainer.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.error.withOpacity(0.3),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    ExpenseCategory.getIcon(expense.category),
+                    style: const TextStyle(fontSize: 20),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          expense.title,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          CurrencyService.formatCurrency(context, expense.amount),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.error,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'This action cannot be undone.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              context.read<ExpenseBloc>().add(ExpenseDeleteRequested(expenseId: expense.id));
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
 }

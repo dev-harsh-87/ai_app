@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Ai App</string>
+	<string>SPENDO</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -55,6 +55,19 @@
         <string>cstr6suwn9.skadnetwork</string>
       </dict>
     </array>
+
+    <key>NSCameraUsageDescription</key>
+        <string>This app requires access to the camera to let you take and upload photos/videos.</string>
+
+        <key>FirebaseAppDelegateProxyEnabled</key>
+                <false/>
+                	<key>NSPhotoLibraryUsageDescription</key>
+                	<string>This app requires access to your photo library to allow image selection.</string>
+                	<!-- Documents directory access -->
+                        <key>LSSupportsOpeningDocumentsInPlace</key>
+                        <true/>
+                        <key>UISupportsDocumentBrowser</key>
+                        <true/>
 
 </dict>
 </plist>

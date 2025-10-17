@@ -39,6 +39,8 @@ class AuthRegisterRequested extends AuthEvent {
 
 class AuthLogoutRequested extends AuthEvent {}
 
+class AuthGuestLoginRequested extends AuthEvent {}
+
 class AuthPasswordResetRequested extends AuthEvent {
   final String email;
 
@@ -59,4 +61,19 @@ class AuthProfileUpdateRequested extends AuthEvent {
 
   @override
   List<Object?> get props => [name, photoUrl];
+}
+
+class AuthUpgradeGuestRequested extends AuthEvent {
+  final String email;
+  final String password;
+  final String name;
+
+  const AuthUpgradeGuestRequested({
+    required this.email,
+    required this.password,
+    required this.name,
+  });
+
+  @override
+  List<Object> get props => [email, password, name];
 }

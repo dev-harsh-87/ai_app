@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "616803876269",
-    "project_id": "wallet-mate-7e1d1",
-    "storage_bucket": "wallet-mate-7e1d1.firebasestorage.app"
+    "project_number": "151155444347",
+    "project_id": "spendo-b9086",
+    "storage_bucket": "spendo-b9086.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:616803876269:android:20c1e8bfa2b3f00c31b524",
+        "mobilesdk_app_id": "1:151155444347:android:8c8d34d0e0c0e90b79b0de",
         "android_client_info": {
-          "package_name": "com.tbg.wallet_mate"
+          "package_name": "com.tbg.spendo"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCHe8EZnGCpqfuJhAjieC3bMghEFL5kuNU"
+          "current_key": "AIzaSyBphn8bw2U2vt4ZDNCyTloewuXH5_fe8DA"
         }
       ],
       "services": {
