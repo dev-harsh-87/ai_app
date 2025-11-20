@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:expense_tracker/core/utils/formatters.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:intl/intl.dart';
@@ -167,8 +168,8 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
           if (state is ExpenseError) {
             return Scaffold(
               appBar: AppBar(
-                title: const Text('Transaction Details'),
-                leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _safePop),
+                title: Text('Transaction Details', style: TextStyle(fontSize: 18.sp),),
+
               ),
               body: SafeArea(
                 child: Center(
@@ -177,12 +178,12 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.error_outline, size: 64, color: Theme.of(context).colorScheme.error),
-                        const SizedBox(height: 12),
-                        Text('Failed to load transaction', style: Theme.of(context).textTheme.titleLarge),
-                        const SizedBox(height: 8),
-                        Text(state.message, textAlign: TextAlign.center),
-                        const SizedBox(height: 16),
+                        Icon(Icons.error_outline, size: 64.sp, color: Theme.of(context).colorScheme.error),
+                        SizedBox(height: 12.h),
+                        Text('Failed to load transaction', style: TextStyle(fontSize: 18.sp)),
+                        SizedBox(height: 8.h),
+                        Text(state.message, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.sp),),
+                        SizedBox(height: 16.h),
                         ElevatedButton(onPressed: _safePop, child: const Text('Go Back')),
                       ],
                     ),
@@ -202,11 +203,10 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
             return Scaffold(
               appBar: AppBar(
                 title: const Text('Transaction Details'),
-                leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: _safePop),
               ),
               body: SafeArea(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16.r),
                   child: Column(
                     children: [
                       // Header card (replaces AppBar)
@@ -222,19 +222,19 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(16.r),
                         ),
-                        padding: const EdgeInsets.all(20),
+                        padding: EdgeInsets.all(20.w),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             // Leading image or emoji
                             if (e.imageUrl != null && e.imageUrl!.isNotEmpty)
                               Container(
-                                width: 60,
-                                height: 60,
+                                width: 60.w,
+                                height: 60.w,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(14.r),
                                   border: Border.all(color: Colors.white.withOpacity(0.35), width: 1),
                                   boxShadow: [
                                     BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 8, offset: const Offset(0, 4)),
@@ -247,7 +247,7 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                                   errorBuilder: (_, __, ___) => Container(
                                     color: Colors.white.withOpacity(0.18),
                                     alignment: Alignment.center,
-                                    child: Text(ExpenseCategory.getIcon(e.category), style: const TextStyle(fontSize: 28, color: Colors.white)),
+                                    child: Text(ExpenseCategory.getIcon(e.category), style: TextStyle(fontSize: 28.sp, color: Colors.white)),
                                   ),
                                 ),
                               )
@@ -255,12 +255,12 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                               Container(
                                 decoration: BoxDecoration(
                                   color: Colors.white.withOpacity(0.18),
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(16.r),
                                 ),
-                                padding: const EdgeInsets.all(14),
-                                child: Text(ExpenseCategory.getIcon(e.category), style: const TextStyle(fontSize: 34, color: Colors.white)),
+                                padding: EdgeInsets.all(14.w),
+                                child: Text(ExpenseCategory.getIcon(e.category), style: TextStyle(fontSize: 34.sp, color: Colors.white)),
                               ),
-                            const SizedBox(width: 16),
+                            SizedBox(width: 16.w),
                             // Title and category chip
                             Expanded(
                               child: Column(
@@ -270,40 +270,40 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                                     e.title,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                    style: TextStyle(
+                                        fontSize: 20.sp,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.white)
                                   ),
-                                  const SizedBox(height: 6),
+                                  SizedBox(height: 6.h),
                                   Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                                     decoration: BoxDecoration(
                                       color: Colors.white.withOpacity(0.18),
-                                      borderRadius: BorderRadius.circular(999),
+                                      borderRadius: BorderRadius.circular(999.r),
                                     ),
                                     child: Text(
                                       e.category,
-                                      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white),
+                                      style: TextStyle(fontSize: 12.sp, color: Colors.white),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8.w),
                             // Amount on the right
                             Text(
                               amountStr,
                               textAlign: TextAlign.right,
-                              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                              style: TextStyle(
+                                  fontSize: 18.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16.h),
                       // Content
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -311,55 +311,55 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                           // Info section (clean rows, responsive into two columns)
                           LayoutBuilder(
                             builder: (context, constraints) {
-                              final wide = constraints.maxWidth >= 700;
+                              final wide = constraints.maxWidth >= 700.w;
                               final rows = [
                                 _infoRow(icon: Icons.calendar_today, label: 'Date', value: dateStr),
                                 _infoRow(icon: Icons.category_outlined, label: 'Category', value: e.category),
                                 _infoRow(icon: Icons.attach_money, label: 'Amount', value: amountStr),
                               ];
-                              if (wide) {
-                                return Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Expanded(child: _sectionContainer(children: [rows[0]])),
-                                    const SizedBox(width: 12),
-                                    Expanded(child: _sectionContainer(children: [rows[1], _divider(), rows[2]])),
-                                  ],
-                                );
-                              }
+                              // if (wide) {
+                              //   return Row(
+                              //     crossAxisAlignment: CrossAxisAlignment.start,
+                              //     children: [
+                              //       Expanded(child: _sectionContainer(children: [rows[0]])),
+                              //       SizedBox(width: 12.w),
+                              //       Expanded(child: _sectionContainer(children: [rows[1], _divider(), rows[2]])),
+                              //     ],
+                              //   );
+                              // }
                               return _sectionContainer(children: [
                                 rows[0], _divider(), rows[1], _divider(), rows[2]
                               ]);
                             },
                           ),
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12.h),
 
                           // Description section (no heavy card)
                           _sectionContainer(children: [
                             Row(
                               children: [
                                 Container(
-                                  padding: const EdgeInsets.all(8),
+                                  padding: EdgeInsets.all(8.w),
                                   decoration: BoxDecoration(
                                     color: Theme.of(context).colorScheme.surfaceVariant,
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(8.r),
                                   ),
-                                  child: Icon(Icons.description_outlined, color: Theme.of(context).colorScheme.primary),
+                                  child: Icon(Icons.description_outlined, size: 20.sp, color: Theme.of(context).colorScheme.primary),
                                 ),
-                                const SizedBox(width: 10),
-                                Text('Description', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                                SizedBox(width: 10.w),
+                                Text('Description', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600)),
                               ],
                             ),
-                            const SizedBox(height: 10),
+                            SizedBox(height: 10.h),
                             if (e.description.isNotEmpty)
-                              SelectableText(e.description, style: Theme.of(context).textTheme.bodyMedium)
+                              SelectableText(e.description, style: TextStyle(fontSize: 14.sp))
                             else
                               Text(
                                 'No description added',
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                      fontStyle: FontStyle.italic,
-                                    ),
+                                style: TextStyle(
+                                    fontSize: 14.sp,
+                                    fontStyle: FontStyle.italic,
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant),
                               ),
                           ]),
                           // const SizedBox(height: 100), // Extra space for bottom actions
@@ -419,10 +419,10 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
   Widget _sectionContainer({required List<Widget> children}) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.1)),
       ),
       child: Column(
@@ -437,28 +437,28 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.all(8.w),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surfaceVariant,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(8.r),
           ),
-          child: Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
+          child: Icon(icon, size: 18.sp, color: Theme.of(context).colorScheme.primary),
         ),
-        const SizedBox(width: 10),
+        SizedBox(width: 10.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 label,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                style: TextStyle(
+                    fontSize: 12.sp,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 2.h),
               Text(
                 value,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600),
               ),
             ],
           ),
@@ -468,13 +468,13 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
   }
 
   Widget _divider() => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: EdgeInsets.symmetric(vertical: 10.h),
         child: Divider(height: 1, color: Theme.of(context).dividerColor.withOpacity(0.3)),
       );
 
   Widget _buildActionSection(ExpenseModel expense, String amountStr, String dateStr) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16.w),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -490,33 +490,44 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Edit'),
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    final shareText = 'Transaction: ${expense.title}\nCategory: ${expense.category}\nAmount: $amountStr\nDate: $dateStr';
-                    Share.share(shareText, subject: 'Transaction ${expense.title}');
-                  },
-                  icon: const Icon(Icons.share_outlined),
-                  label: const Text('Share'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                child: Builder(
+                  builder: (context) => ElevatedButton.icon(
+                    onPressed: () {
+                      final shareText =
+                          'Transaction: ${expense.title}\nCategory: ${expense.category}\nAmount: $amountStr\nDate: $dateStr';
+
+                      // Find the render box for positioning (required for iPad)
+                      final box = context.findRenderObject() as RenderBox?;
+
+                      Share.share(
+                        shareText,
+                        subject: 'Transaction ${expense.title}',
+                        sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+                      );
+                    },
+                    icon: const Icon(Icons.share_outlined),
+                    label: const Text('Share'),
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(vertical: 12.h),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12.r),
+                      ),
                     ),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12.h),
           
           // Secondary Actions Row
           Row(
@@ -527,14 +538,14 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                   icon: const Icon(Icons.arrow_back_outlined),
                   label: const Text('Back'),
                   style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.w),
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => _showDeleteDialog(expense),
@@ -543,9 +554,9 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Theme.of(context).colorScheme.error,
                     side: BorderSide(color: Theme.of(context).colorScheme.error),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                   ),
                 ),
@@ -567,7 +578,7 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
               Icons.warning_amber_rounded,
               color: Theme.of(context).colorScheme.error,
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8.w),
             const Text('Delete Transaction'),
           ],
         ),
@@ -575,13 +586,13 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Are you sure you want to delete this transaction?'),
-            const SizedBox(height: 12),
+            Text('Are you sure you want to delete this transaction?', style: TextStyle(fontSize: 14.sp)),
+            SizedBox(height: 12.h),
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.errorContainer.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(8.r),
                 border: Border.all(
                   color: Theme.of(context).colorScheme.error.withOpacity(0.3),
                 ),
@@ -590,9 +601,9 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                 children: [
                   Text(
                     ExpenseCategory.getIcon(expense.category),
-                    style: const TextStyle(fontSize: 20),
+                    style: TextStyle(fontSize: 20.sp),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -616,7 +627,7 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
             Text(
               'This action cannot be undone.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(

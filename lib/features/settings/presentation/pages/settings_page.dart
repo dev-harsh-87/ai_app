@@ -1,10 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../theme/presentation/bloc/theme_bloc.dart';
@@ -13,14 +14,10 @@ import '../../../theme/presentation/bloc/theme_event.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../expenses/presentation/bloc/expense_bloc.dart';
-import '../../../expenses/presentation/bloc/expense_state.dart';
 import '../../../expenses/presentation/bloc/expense_event.dart';
 import '../../../analytics/presentation/bloc/analytics_bloc.dart';
 import '../../../analytics/presentation/bloc/analytics_event.dart';
-import '../../../expenses/data/models/expense_model.dart';
 import '../../../../core/services/settings_service.dart';
-import '../../../../core/services/export_service.dart';
-import '../../../../core/services/currency_conversion_service.dart';
 import '../bloc/currency_bloc.dart';
 import '../bloc/currency_event.dart';
 import '../bloc/currency_state.dart';
@@ -69,16 +66,13 @@ class _SettingsPageState extends State<SettingsPage> {
                 slivers: [
                   // Modern App Bar
                   SliverAppBar(
-                    expandedHeight: 120,
+                    expandedHeight: 120.h,
                     pinned: true,
-                    leading: IconButton(
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: safePop,
-                    ),
                     flexibleSpace: FlexibleSpaceBar(
-                      title: const Text(
+                      title: Text(
                         'Settings',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(fontSize: 20.sp, // Responsive font
+                          fontWeight: FontWeight.w600,),
                       ),
                       background: Container(
                         decoration: BoxDecoration(
@@ -191,89 +185,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         SizedBox(height: 24.h),
 
-                        // Notifications Section
-                        // _buildSectionHeader(context, 'Notifications', Icons.notifications_outlined),
-                        // const SizedBox(height: 8),
-                        // _buildModernCard(
-                        //   context,
-                        //   child: Column(
-                        //     children: [
-                        //       _buildSettingsTile(
-                        //         context,
-                        //         icon: Icons.notifications_active_outlined,
-                        //         iconColor: Colors.orange,
-                        //         title: 'Expense Reminders',
-                        //         subtitle: 'Daily reminders to log expenses',
-                        //         trailing: Switch(
-                        //           value: _expenseReminders,
-                        //           onChanged: (value) async {
-                        //             await _settingsService.setExpenseReminders(value);
-                        //             if (mounted) {
-                        //               setState(() {
-                        //                 _expenseReminders = value;
-                        //               });
-                        //               _showSnackBar(
-                        //                 context,
-                        //                 'Expense reminders ${value ? 'enabled' : 'disabled'}',
-                        //                 Icons.notifications,
-                        //               );
-                        //             }
-                        //           },
-                        //         ),
-                        //       ),
-                        //       _buildDivider(context),
-                        //       _buildSettingsTile(
-                        //         context,
-                        //         icon: Icons.warning_amber_outlined,
-                        //         iconColor: Colors.red,
-                        //         title: 'Budget Alerts',
-                        //         subtitle: 'Alerts when exceeding budgets',
-                        //         trailing: Switch(
-                        //           value: _budgetAlerts,
-                        //           onChanged: (value) async {
-                        //             await _settingsService.setBudgetAlerts(value);
-                        //             if (mounted) {
-                        //               setState(() {
-                        //                 _budgetAlerts = value;
-                        //               });
-                        //               _showSnackBar(
-                        //                 context,
-                        //                 'Budget alerts ${value ? 'enabled' : 'disabled'}',
-                        //                 Icons.warning,
-                        //               );
-                        //             }
-                        //           },
-                        //         ),
-                        //       ),
-                        //       _buildDivider(context),
-                        //       _buildSettingsTile(
-                        //         context,
-                        //         icon: Icons.email_outlined,
-                        //         iconColor: Colors.teal,
-                        //         title: 'Email Notifications',
-                        //         subtitle: 'Monthly reports and summaries',
-                        //         trailing: Switch(
-                        //           value: _emailNotifications,
-                        //           onChanged: (value) async {
-                        //             await _settingsService.setEmailNotifications(value);
-                        //             if (mounted) {
-                        //               setState(() {
-                        //                 _emailNotifications = value;
-                        //               });
-                        //               _showSnackBar(
-                        //                 context,
-                        //                 'Email notifications ${value ? 'enabled' : 'disabled'}',
-                        //                 Icons.email,
-                        //               );
-                        //             }
-                        //           },
-                        //         ),
-                        //       ),
-                        //     ],
-                        //   ),
-                        // ),
-                        // const SizedBox(height: 24),
-
                         // Data & Privacy Section
                         _buildSectionHeader(context, 'Data & Privacy', Icons.security),
                         SizedBox(height: 8.h),
@@ -281,24 +192,24 @@ class _SettingsPageState extends State<SettingsPage> {
                           context,
                           child: Column(
                             children: [
-                              // _buildNavigationTile(
-                              //   context,
-                              //   icon: Icons.file_download_outlined,
-                              //   iconColor: Colors.blue,
-                              //   title: 'Export Data',
-                              //   subtitle: 'Download your expense data',
-                              //   onTap: () => _showWorkingExportDialog(context),
-                              // ),
-                              // _buildDivider(context),
                               _buildNavigationTile(
                                 context,
-                                icon: Icons.delete_outline,
-                                iconColor: Colors.red,
-                                title: 'Delete All Data',
-                                subtitle: 'Permanently remove all data',
-                                onTap: () => _showWorkingDeleteDataDialog(context),
+                                icon: Icons.person_remove_outlined,
+                                iconColor: Colors.redAccent,
+                                title: 'Delete Account',
+                                subtitle: 'Permanently delete your account and data',
+                                onTap: () => _showDeleteAccountDialog(context),
                               ),
                               _buildDivider(context),
+                              // _buildNavigationTile(
+                              //   context,
+                              //   icon: Icons.delete_outline,
+                              //   iconColor: Colors.red,
+                              //   title: 'Delete All Data',
+                              //   subtitle: 'Permanently remove all data',
+                              //   onTap: () => _showWorkingDeleteDataDialog(context),
+                              // ),
+                              // _buildDivider(context),
                               _buildNavigationTile(
                                 context,
                                 icon: Icons.privacy_tip_outlined,
@@ -445,6 +356,419 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  void _showDeleteAccountDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.errorContainer,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.warning_amber, color: Theme.of(context).colorScheme.error),
+            ),
+            const SizedBox(width: 12),
+            const Text('Delete Account'),
+          ],
+        ),
+        content: const Text(
+          'This will permanently delete your account and all related data. '
+              'This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () {
+              Navigator.of(context).pop();
+              _deleteUserAccount(context);
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _deleteUserAccount(BuildContext context) async {
+    if (!mounted) return;
+
+    // Capture all context references at the very beginning
+    final navigator = Navigator.of(context);
+    final expenseBloc = context.read<ExpenseBloc>();
+    final authBloc = context.read<AuthBloc>();
+    final router = GoRouter.of(context);
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      print('🔥 Starting account deletion process...');
+      
+      // Refresh current user to ensure we have the latest token
+      await FirebaseAuth.instance.currentUser?.reload();
+      final user = FirebaseAuth.instance.currentUser;
+
+      if (user == null) {
+        print('❌ No current user found');
+        if (mounted) {
+          navigator.pop();
+          _showSnackBar(context, 'No user found to delete', Icons.error);
+        }
+        return;
+      }
+
+      print('✅ Current user found: ${user.uid}');
+      print('🔍 User email: ${user.email}');
+      print('🔍 User is anonymous: ${user.isAnonymous}');
+      print('🔍 User access token: ${await user.getIdToken(false)}');
+
+      // Check if user needs re-authentication (Firebase requirement)
+      if (user.metadata.lastSignInTime != null && !user.isAnonymous) {
+        final timeSinceLastSignIn = DateTime.now().difference(user.metadata.lastSignInTime!);
+        print('⏰ Time since last sign in: ${timeSinceLastSignIn.inMinutes} minutes');
+        
+        if (timeSinceLastSignIn.inMinutes > 5) {
+          print('🔒 Re-authentication required');
+          if (mounted) {
+            navigator.pop();
+            _showReauthenticationDialog(context);
+          }
+          return;
+        }
+      }
+
+      print('🗑️ Starting data deletion...');
+
+      // Step 1: Delete user's expense data
+      try {
+        final userExpensesQuery = FirebaseFirestore.instance
+            .collection('expenses')
+            .where('userId', isEqualTo: user.uid);
+        
+        final expenseSnapshot = await userExpensesQuery.get();
+        print('📊 Found ${expenseSnapshot.docs.length} expenses to delete');
+        
+        final batch = FirebaseFirestore.instance.batch();
+        
+        for (final doc in expenseSnapshot.docs) {
+          batch.delete(doc.reference);
+        }
+        
+        // Delete user document
+        batch.delete(FirebaseFirestore.instance.collection('users').doc(user.uid));
+        print('👤 Added user document to deletion batch');
+        
+        // Execute batch delete
+        await batch.commit();
+        print('✅ Firestore data deleted successfully');
+      } catch (e) {
+        print('⚠️ Firestore deletion error (continuing anyway): $e');
+        // Continue with account deletion even if Firestore fails
+      }
+
+      // Step 2: Clear local data
+      try {
+        await _settingsService.clearAllSettings();
+        print('✅ Local settings cleared');
+      } catch (e) {
+        print('⚠️ Settings clear error (continuing anyway): $e');
+      }
+      
+      // Step 3: Clear expense bloc using captured reference
+      try {
+        expenseBloc.add(const ExpenseDeleteAllRequested());
+        print('✅ Expense bloc cleared');
+      } catch (e) {
+        print('⚠️ Expense bloc clear error (continuing anyway): $e');
+      }
+      
+      // Step 4: Close loading dialog early
+      try {
+        if (mounted) {
+          navigator.pop();
+          print('✅ Loading dialog closed');
+        }
+      } catch (e) {
+        print('⚠️ Dialog close error (continuing anyway): $e');
+      }
+      
+      // Step 5: Delete Firebase Auth account
+      print('🔥 Attempting to delete Firebase Auth account...');
+      await _deleteFirebaseAuthAccount(user);
+      
+      print('🔄 Account deletion completed, handling UI...');
+      
+      // Step 6: Handle auth state and navigation using captured references
+      try {
+        authBloc.add(AuthLogoutRequested());
+        print('✅ Auth logout requested');
+      } catch (e) {
+        print('⚠️ Auth logout error (continuing anyway): $e');
+      }
+      
+      try {
+        router.go('/login');
+        print('✅ Navigated to login');
+      } catch (e) {
+        print('⚠️ Navigation error (continuing anyway): $e');
+      }
+      
+      try {
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                SizedBox(width: 12.w),
+                const Expanded(child: Text('Account deleted successfully')),
+              ],
+            ),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
+            backgroundColor: Colors.green,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+        print('✅ Success message shown');
+      } catch (e) {
+        print('⚠️ Snackbar error (continuing anyway): $e');
+      }
+      
+    } on FirebaseAuthException catch (e) {
+      print('❌ FirebaseAuthException: ${e.code} - ${e.message}');
+      try {
+        if (mounted) {
+          navigator.pop();
+          _handleDeleteAccountError(context, e);
+        }
+      } catch (contextError) {
+        print('⚠️ Error dialog context error: $contextError');
+      }
+    } catch (e) {
+      print('❌ General Exception: $e');
+      try {
+        if (mounted) {
+          navigator.pop();
+          _showSnackBar(context, 'Failed to delete account: ${e.toString()}', Icons.error);
+        }
+      } catch (contextError) {
+        print('⚠️ Error snackbar context error: $contextError');
+      }
+    }
+  }
+
+  Future<void> _deleteFirebaseAuthAccount(User user) async {
+    int maxRetries = 3;
+    int currentRetry = 0;
+    
+    while (currentRetry < maxRetries) {
+      try {
+        print('🔥 Delete attempt ${currentRetry + 1}/$maxRetries');
+        
+        // Ensure user has fresh token
+        await user.reload();
+        final token = await user.getIdToken(true); // Force refresh
+        print('🔑 Fresh token obtained: ${token?.substring(0, 20) ?? 'null'}...');
+        
+        // Attempt deletion
+        await user.delete();
+        print('✅ Firebase Auth account deleted successfully on attempt ${currentRetry + 1}');
+        return;
+        
+      } on FirebaseAuthException catch (e) {
+        currentRetry++;
+        print('❌ Delete attempt ${currentRetry} failed: ${e.code} - ${e.message}');
+        
+        if (e.code == 'requires-recent-login') {
+          // This requires user interaction, so don't retry
+          throw e;
+        }
+        
+        if (currentRetry >= maxRetries) {
+          print('❌ All retry attempts exhausted');
+          throw e;
+        }
+        
+        // Wait before retry
+        await Future.delayed(Duration(seconds: currentRetry));
+        print('🔄 Retrying in ${currentRetry} seconds...');
+      }
+    }
+  }
+
+  void _handleDeleteAccountError(BuildContext context, FirebaseAuthException e) {
+    print('🚨 Firebase Auth Error Code: ${e.code}');
+    print('🚨 Firebase Auth Error Message: ${e.message}');
+    
+    String errorMessage;
+    IconData icon;
+
+    switch (e.code) {
+      case 'requires-recent-login':
+        print('🔒 Re-authentication required, showing dialog...');
+        _showReauthenticationDialog(context);
+        return;
+      case 'user-not-found':
+        errorMessage = 'User account not found';
+        icon = Icons.person_off;
+        break;
+      case 'user-disabled':
+        errorMessage = 'User account has been disabled';
+        icon = Icons.block;
+        break;
+      case 'too-many-requests':
+        errorMessage = 'Too many requests. Please try again later';
+        icon = Icons.timer;
+        break;
+      case 'network-request-failed':
+        errorMessage = 'Network error. Please check your connection and try again';
+        icon = Icons.wifi_off;
+        break;
+      case 'internal-error':
+        errorMessage = 'Internal error occurred. Please try again';
+        icon = Icons.error_outline;
+        break;
+      case 'invalid-user-token':
+      case 'user-token-expired':
+        errorMessage = 'Session expired. Please sign in again and try deletion';
+        icon = Icons.access_time;
+        break;
+      case 'operation-not-allowed':
+        errorMessage = 'Account deletion is not allowed. Contact support';
+        icon = Icons.block;
+        break;
+      default:
+        errorMessage = 'Failed to delete account: ${e.message ?? e.code}';
+        icon = Icons.error;
+    }
+
+    print('📱 Showing error message: $errorMessage');
+    _showSnackBar(context, errorMessage, icon);
+  }
+
+  void _showReauthenticationDialog(BuildContext context) {
+    final emailController = TextEditingController();
+    final passwordController = TextEditingController();
+    bool isLoading = false;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.security, color: Theme.of(context).colorScheme.primary),
+              ),
+              const SizedBox(width: 12),
+              const Text('Verify Identity'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'For security reasons, please re-enter your credentials to delete your account.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: emailController,
+                decoration: const InputDecoration(
+                  labelText: 'Email',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.emailAddress,
+                enabled: !isLoading,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: passwordController,
+                decoration: const InputDecoration(
+                  labelText: 'Password',
+                  border: OutlineInputBorder(),
+                ),
+                obscureText: true,
+                enabled: !isLoading,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isLoading ? null : () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isLoading ? null : () async {
+                setState(() => isLoading = true);
+                try {
+                  final user = FirebaseAuth.instance.currentUser;
+                  if (user != null) {
+                    final credential = EmailAuthProvider.credential(
+                      email: emailController.text.trim(),
+                      password: passwordController.text,
+                    );
+                    await user.reauthenticateWithCredential(credential);
+                    Navigator.of(dialogContext).pop();
+                    _deleteUserAccount(context);
+                  }
+                } on FirebaseAuthException catch (e) {
+                  setState(() => isLoading = false);
+                  String errorMessage = 'Invalid credentials';
+                  if (e.code == 'wrong-password') {
+                    errorMessage = 'Incorrect password';
+                  } else if (e.code == 'invalid-email') {
+                    errorMessage = 'Invalid email address';
+                  }
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(errorMessage)),
+                  );
+                } catch (e) {
+                  setState(() => isLoading = false);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Verification failed: ${e.toString()}')),
+                  );
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Colors.white,
+              ),
+              child: isLoading
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Verify & Delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildSectionHeader(BuildContext context, String title, IconData icon) {
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 4),
@@ -497,9 +821,9 @@ class _SettingsPageState extends State<SettingsPage> {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(16.r),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
           child: Row(
             children: [
               Container(
@@ -508,9 +832,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   color: iconColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
-                child: Icon(icon, size: 22, color: iconColor),
+                child: Icon(icon, size: 22.sp, color: iconColor),
               ),
-              const SizedBox(width: 16),
+              SizedBox(width: 16.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,7 +845,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.h),
                     Text(
                       subtitle,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -533,7 +857,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
               Icon(
                 Icons.arrow_forward_ios,
-                size: 16,
+                size: 16.sp,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ],
@@ -552,18 +876,18 @@ class _SettingsPageState extends State<SettingsPage> {
         required Widget trailing,
       }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 16.h),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(10.w),
             decoration: BoxDecoration(
               color: iconColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
             ),
-            child: Icon(icon, size: 22, color: iconColor),
+            child: Icon(icon, size: 22.sp, color: iconColor),
           ),
-          const SizedBox(width: 16),
+          SizedBox(width: 16.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,7 +898,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2.h),
                 Text(
                   subtitle,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -592,9 +916,9 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _buildDivider(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: EdgeInsets.symmetric(horizontal: 20.w),
       child: Divider(
-        height: 1,
+        height: 1.h,
         color: Theme.of(context).dividerColor.withValues(alpha: 0.3),
       ),
     );
@@ -606,8 +930,8 @@ class _SettingsPageState extends State<SettingsPage> {
       applicationName: 'Transaction Tracker',
       applicationVersion: '1.0.0',
       applicationIcon: Container(
-        width: 64,
-        height: 64,
+        width: 64.w,
+        height: 64.h,
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
@@ -615,42 +939,42 @@ class _SettingsPageState extends State<SettingsPage> {
               Theme.of(context).colorScheme.primaryContainer,
             ],
           ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(16.r),
           boxShadow: [
             BoxShadow(
               color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
-              blurRadius: 20,
+              blurRadius: 20.r,
               offset: const Offset(0, 8),
             ),
           ],
         ),
-        child: const Icon(
+        child: Icon(
           Icons.account_balance_wallet,
-          size: 32,
+          size: 32.sp,
           color: Colors.white,
         ),
       ),
       children: [
-        const SizedBox(height: 8),
+        SizedBox(height: 8.h),
         const Text(
           'A comprehensive transaction tracking application built with Flutter and Firebase.',
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         const Text(
           'Features:',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8.h),
         _buildFeatureItem('Track daily transactions'),
         _buildFeatureItem('Categorize spending'),
         _buildFeatureItem('View detailed analytics'),
         //_buildFeatureItem('Export data'),
         _buildFeatureItem('Dark/Light theme'),
-        const SizedBox(height: 16),
+        SizedBox(height: 16.h),
         Text(
           '© 2024 Transaction Tracker. All rights reserved.',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 12.sp,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -660,11 +984,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Widget _buildFeatureItem(String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: EdgeInsets.only(bottom: 4.h),
       child: Row(
         children: [
-          const Icon(Icons.check_circle, size: 16, color: Colors.green),
-          const SizedBox(width: 8),
+          Icon(Icons.check_circle, size: 16.sp, color: Colors.green),
+          SizedBox(width: 8.w),
           Text(text),
         ],
       ),
@@ -675,21 +999,21 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.all(8.w),
               decoration: BoxDecoration(
                 color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(10.r),
               ),
               child: Icon(
                 Icons.logout,
                 color: Theme.of(context).colorScheme.error,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.h),
             const Text('Sign Out'),
           ],
         ),
@@ -703,6 +1027,7 @@ class _SettingsPageState extends State<SettingsPage> {
             onPressed: () {
               Navigator.of(context).pop();
               context.read<AuthBloc>().add(AuthLogoutRequested());
+              context.go('/login');
             },
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
@@ -721,296 +1046,17 @@ class _SettingsPageState extends State<SettingsPage> {
         content: Row(
           children: [
             Icon(icon, color: Colors.white),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.w),
             Expanded(child: Text(message)),
           ],
         ),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
       ),
     );
   }
 
-  void _showWorkingExportDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.blue.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.file_download, color: Colors.blue),
-            ),
-            const SizedBox(width: 12),
-            const Text('Export Data'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Choose the format for your transaction data export:'),
-            SizedBox(height: 16.h),
-            _buildWorkingExportOption(
-              context,
-              icon: Icons.table_chart,
-              title: 'CSV Format',
-              subtitle: 'Spreadsheet compatible',
-              onTap: () => _exportData(context, 'csv'),
-            ),
-            const SizedBox(height: 8),
-            _buildWorkingExportOption(
-              context,
-              icon: Icons.picture_as_pdf,
-              title: 'PDF Format',
-              subtitle: 'Printable document',
-              onTap: () => _exportData(context, 'pdf'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _buildWorkingExportOption(
-    BuildContext context, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _exportData(BuildContext context, String format) async {
-    final navigator = Navigator.of(context);
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-
-    navigator.pop(); // close export dialog
-
-    // show loading dialog
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const AlertDialog(
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Exporting data...'),
-          ],
-        ),
-      ),
-    );
-
-    try {
-      final blocState = context.read<ExpenseBloc>().state;
-      List<ExpenseModel> expenses = [];
-
-      if (blocState is ExpenseLoaded) {
-        expenses = blocState.expenses;
-      } else {
-        context.read<ExpenseBloc>().add(const ExpenseLoadRequested());
-        await Future.delayed(const Duration(seconds: 2));
-        final current = context.read<ExpenseBloc>().state;
-        if (current is ExpenseLoaded) expenses = current.expenses;
-      }
-
-      if (expenses.isEmpty) {
-        navigator.pop();
-        scaffoldMessenger.showSnackBar(
-          const SnackBar(content: Text('No transaction data to export')),
-        );
-        return;
-      }
-
-      // Export file
-      String filePath = format == 'csv'
-          ? await ExportService.exportToCSV(expenses)
-          : await ExportService.exportToPDF(expenses);
-
-      if (navigator.mounted) navigator.pop();
-
-      scaffoldMessenger.showSnackBar(
-        SnackBar(
-          content: Text('Export successful! Saved at: $filePath'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } catch (e) {
-      navigator.pop();
-      scaffoldMessenger.showSnackBar(
-        SnackBar(
-          content: Text('Export failed: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  void _showWorkingDeleteDataDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.warning_amber,
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Text('Delete All Data'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'This will permanently delete all your transaction data. This action cannot be undone.',
-            ),
-            SizedBox(height: 16.h),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Theme.of(context).colorScheme.error.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Text(
-                      'Make sure to export your data before deleting',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              _deleteAllData(context);
-            },
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _deleteAllData(BuildContext context) async {
-    if (!mounted) return;
-    
-    // Show loading
-    if (mounted) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
-    }
-
-    try {
-      // Clear settings
-      await _settingsService.clearAllSettings();
-      
-      // Delete all expenses
-      if (mounted) {
-        context.read<ExpenseBloc>().add(const ExpenseDeleteAllRequested());
-      }
-      
-      if (mounted) {
-        Navigator.of(context).pop(); // Close loading
-        _showSnackBar(context, 'All data deleted successfully', Icons.check_circle);
-      }
-    } catch (e) {
-      if (mounted) {
-        Navigator.of(context).pop(); // Close loading
-        _showSnackBar(context, 'Failed to delete data: ${e.toString()}', Icons.error);
-      }
-    }
-  }
 
   void _showWorkingFeedbackDialog(BuildContext context) {
     final feedbackController = TextEditingController();
@@ -1018,18 +1064,18 @@ class _SettingsPageState extends State<SettingsPage> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.all(8.w),
               decoration: BoxDecoration(
                 color: Colors.pink.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(10.r),
               ),
               child: const Icon(Icons.feedback, color: Colors.pink),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.w),
             const Text('Send Feedback'),
           ],
         ),
@@ -1121,138 +1167,6 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  void _showExportSuccessDialog(BuildContext context, String filePath, String format) {
-    final fileName = filePath.split('/').last;
-    final directory = filePath.replaceAll('/$fileName', '');
-    
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.green.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.check_circle, color: Colors.green),
-            ),
-            const SizedBox(width: 12),
-            const Text('Export Successful'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Your $format file has been saved successfully!',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            SizedBox(height: 16.h),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceVariant,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.folder_outlined,
-                        size: 20,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'File Location:',
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Downloads folder',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    fileName,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: 16.h),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'You can find this file in your device\'s Downloads folder or file manager.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              // Show snackbar with additional info
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('File saved to Downloads: $fileName'),
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  action: SnackBarAction(
-                    label: 'Share',
-                    onPressed: () async {
-                      await Share.shareXFiles([XFile(filePath)]);
-                    },
-                  ),
-                ),
-              );
-            },
-            child: const Text('View Details'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showCurrencySelector(BuildContext context, CurrencyLoaded state) {
     showModalBottomSheet(
       context: context,
@@ -1272,33 +1186,33 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               // Handle bar
               Container(
-                margin: const EdgeInsets.only(top: 12),
-                width: 40,
-                height: 4,
+                margin: EdgeInsets.only(top: 12.h),
+                width: 40.w,
+                height: 4.h,
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(2.r),
                 ),
               ),
 
               // Header
               Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(24.w),
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(12),
+                      padding: EdgeInsets.all(12.w),
                       decoration: BoxDecoration(
                         color: Theme.of(context).colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(16.r),
                       ),
                       child: Icon(
                         Icons.monetization_on_outlined,
                         color: Theme.of(context).colorScheme.primary,
-                        size: 24,
+                        size: 24.sp,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    SizedBox(width: 16.w),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1332,19 +1246,19 @@ class _SettingsPageState extends State<SettingsPage> {
               // Currency List
               Expanded(
                 child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  padding: EdgeInsets.symmetric(horizontal: 24.w),
                   itemCount: state.availableCurrencies.length,
                   itemBuilder: (context, index) {
                     final currency = state.availableCurrencies[index];
                     final isSelected = currency.code == state.selectedCurrency.code;
 
                     return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
+                      margin: EdgeInsets.only(bottom: 8.h),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? Theme.of(context).colorScheme.primaryContainer
                             : Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(16.r),
                         border: Border.all(
                           color: isSelected
                               ? Theme.of(context).colorScheme.primary
@@ -1353,10 +1267,10 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                       ),
                       child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 8.h),
                         leading: Container(
-                          width: 48,
-                          height: 48,
+                          width: 48.w,
+                          height: 48.h,
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.1)
@@ -1429,7 +1343,7 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
 
               // Bottom padding
-              const SizedBox(height: 24),
+              SizedBox(height: 24.h),
             ],
           ),
         ),

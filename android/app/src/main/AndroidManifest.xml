@@ -52,7 +52,7 @@
         <!-- IMPORTANT: Add AdMob App ID -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-6983013133304193~5988269055"/>
+            android:value="ca-app-pub-4225354302107412~4652661105"/>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

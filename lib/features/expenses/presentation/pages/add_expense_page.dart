@@ -200,9 +200,9 @@ class _AddExpensePageState extends State<AddExpensePage> {
       extendBody: true, // allow body to extend behind bottom bar
       extendBodyBehindAppBar: true, // extend behind status bar
       appBar: AppBar(
-        title: const Text('Add Transaction'),
+        title: Text('Add Transaction', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600)),
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: Icon(Icons.close, size: 22.sp,),
           onPressed: _safePop,
         ),
         actions: [
@@ -226,15 +226,21 @@ class _AddExpensePageState extends State<AddExpensePage> {
               }
             },
             builder: (context, state) {
-              return TextButton(
-                onPressed: state is ExpenseLoading ? null : _onSavePressed,
-                child: state is ExpenseLoading
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Save'),
+              return Padding(
+                padding: EdgeInsets.only(right: 12.w),
+                child: TextButton(
+                  onPressed: state is ExpenseLoading ? null : _onSavePressed,
+                  child: state is ExpenseLoading
+                      ? SizedBox(
+                    width: 16.w,
+                    height: 16.w,
+                    child: const CircularProgressIndicator(strokeWidth: 2),
+                  )
+                      : Text(
+                    'Save',
+                    style: TextStyle(fontSize: 14.sp),
+                  ),
+                ),
               );
             },
           ),
@@ -299,9 +305,9 @@ class _AddExpensePageState extends State<AddExpensePage> {
                         // Title Field
                         TextFormField(
                           controller: _titleController,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Title',
-                            prefixIcon: Icon(Icons.title),
+                            prefixIcon: Icon(Icons.title, size: 20.sp,),
                           ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
@@ -316,9 +322,9 @@ class _AddExpensePageState extends State<AddExpensePage> {
                         TextFormField(
                           controller: _descriptionController,
                           maxLines: 3,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Description (Optional)',
-                            prefixIcon: Icon(Icons.description),
+                            prefixIcon: Icon(Icons.description, size: 20.sp,),
                             alignLabelWithHint: true,
                           ),
                         ),
@@ -342,7 +348,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                     return Expanded(
                                       child: Padding(
                                         padding: EdgeInsets.only(
-                                          right: type == TransactionType.debit ? 8.0 : 0,
+                                          right: type == TransactionType.debit ? 8.w : 0,
                                         ),
                                         child: FilterChip(
                                           label: Row(
@@ -352,7 +358,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                                 type == TransactionType.debit
                                                     ? Icons.remove_circle_outline
                                                     : Icons.add_circle_outline,
-                                                size: 18,
+                                                size: 18.sp,
                                                 color: isSelected
                                                     ? (type == TransactionType.debit
                                                         ? Colors.red
@@ -398,8 +404,8 @@ class _AddExpensePageState extends State<AddExpensePage> {
                                 ),
                                 SizedBox(height: 16.h),
                                 Wrap(
-                                  spacing: 8,
-                                  runSpacing: 8,
+                                  spacing: 8.w,
+                                  runSpacing: 8.h,
                                   children: ExpenseCategory.categories.map((category) {
                                     final isSelected = category == _selectedCategory;
                                     return FilterChip(
@@ -431,10 +437,10 @@ class _AddExpensePageState extends State<AddExpensePage> {
                         // Date Selection
                         Card(
                           child: ListTile(
-                            leading: const Icon(Icons.calendar_today),
-                            title: const Text('Date'),
+                            leading: Icon(Icons.calendar_today, size: 20.sp,),
+                            title: Text('Date', style: TextStyle(fontSize: 15.sp),),
                             subtitle: Text(DateFormat('EEEE, MMMM d, y').format(_selectedDate)),
-                            trailing: const Icon(Icons.arrow_forward_ios),
+                            trailing: Icon(Icons.arrow_forward_ios, size: 16.sp,),
                             onTap: _selectDate,
                           ),
                         ),
@@ -443,22 +449,26 @@ class _AddExpensePageState extends State<AddExpensePage> {
                         // Save Button
                         BlocBuilder<ExpenseBloc, ExpenseState>(
                           builder: (context, state) {
-                            return ElevatedButton(
-                              onPressed: state is ExpenseLoading ? null : _onSavePressed,
-                              child: state is ExpenseLoading
-                                  ? const Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        SizedBox(
-                                          width: 20,
-                                          height: 20,
-                                          child: CircularProgressIndicator(strokeWidth: 2),
-                                        ),
-                                        SizedBox(width: 12),
-                                        Text('Saving...'),
-                                      ],
-                                    )
-                                  : const Text('Save Transaction'),
+                            return SizedBox(
+                              width: double.infinity,
+                              height: 48.w,
+                              child: ElevatedButton(
+                                onPressed: state is ExpenseLoading ? null : _onSavePressed,
+                                child: state is ExpenseLoading
+                                    ? Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          SizedBox(
+                                            width: 20.w,
+                                            height: 20.w,
+                                            child: CircularProgressIndicator(strokeWidth: 2),
+                                          ),
+                                          SizedBox(width: 10.w),
+                                          Text('Saving...', style: TextStyle(fontSize: 14.sp)),
+                                        ],
+                                      )
+                                    : Text('Save Transaction', style: TextStyle(fontSize: 15.sp)),
+                              ),
                             );
                           },
                         ),

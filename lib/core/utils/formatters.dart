@@ -26,8 +26,8 @@ class AppFormatters {
   static String monthYear(DateTime d) => DateFormat('MMMM yyyy').format(d);
 
   // Live ID
-  static String androidBannerId = 'ca-app-pub-6983013133304193/3165738552';
-  static String iosBannerId = 'ca-app-pub-6983013133304193/2698834696';
+  static String androidBannerId = 'ca-app-pub-4225354302107412/9302244752';
+  static String iosBannerId = 'ca-app-pub-4225354302107412/7654121166';
 
   // Test ID
   //static String androidBannerId = 'ca-app-pub-3940256099942544/9214589741';

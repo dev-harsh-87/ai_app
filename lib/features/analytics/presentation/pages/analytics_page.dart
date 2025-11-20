@@ -534,7 +534,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          SizedBox(height: 24.h),
 
           // Pie Chart
           if (chartData.isNotEmpty) ...[
@@ -575,9 +575,9 @@ class _AnalyticsPageState extends State<AnalyticsPage>
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             _buildLegend(chartData),
-            const SizedBox(height: 24),
+            SizedBox(height: 24.h),
           ],
 
           // Category List
@@ -653,13 +653,13 @@ class _AnalyticsPageState extends State<AnalyticsPage>
   Widget _buildEmptyState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(32.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.analytics_outlined,
-              size: 64,
+              size: 64.sp,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             SizedBox(height: 16.h),
@@ -667,7 +667,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
               'No data available',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
             Text(
               'Add some transactions to see your analytics',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -684,13 +684,13 @@ class _AnalyticsPageState extends State<AnalyticsPage>
   Widget _buildErrorState(String message) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(32.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(
               Icons.error_outline,
-              size: 64,
+              size: 64.sp,
               color: Theme.of(context).colorScheme.error,
             ),
             SizedBox(height: 16.h),
@@ -698,7 +698,7 @@ class _AnalyticsPageState extends State<AnalyticsPage>
               'Error loading analytics',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
             Text(
               message,
               style: Theme.of(context).textTheme.bodyMedium,

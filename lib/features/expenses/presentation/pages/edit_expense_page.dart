@@ -240,14 +240,14 @@ class _EditExpensePageState extends State<EditExpensePage> {
       extendBody: true,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Edit Transaction'),
+        title: Text('Edit Transaction', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600)),
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: Icon(Icons.close, size: 22.sp,),
           onPressed: _safePop,
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.delete),
+            icon: Icon(Icons.delete, size: 22.sp,),
             onPressed: _onDeletePressed,
           ),
           BlocConsumer<ExpenseBloc, ExpenseState>(
@@ -280,7 +280,7 @@ class _EditExpensePageState extends State<EditExpensePage> {
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Save'),
+                    : Text('Save', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w600)),
               );
             },
           ),

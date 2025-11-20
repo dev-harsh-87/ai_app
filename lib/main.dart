@@ -7,6 +7,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:go_router/go_router.dart';
 
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
@@ -80,7 +81,7 @@ void main() async {
   runApp(ExpenseTrackerApp(prefs: prefs));
 }
 
-class ExpenseTrackerApp extends StatelessWidget {
+class ExpenseTrackerApp extends StatefulWidget {
   final SharedPreferences prefs;
 
   const ExpenseTrackerApp({
@@ -89,12 +90,36 @@ class ExpenseTrackerApp extends StatelessWidget {
   });
 
   @override
+  State<ExpenseTrackerApp> createState() => _ExpenseTrackerAppState();
+}
+
+class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
+  GoRouter? _router;
+
+  Size _getDesignSize() {
+    try {
+      final window = WidgetsBinding.instance.platformDispatcher.views.first;
+      final physicalSize = window.physicalSize;
+      final devicePixelRatio = window.devicePixelRatio;
+      final logicalSize = physicalSize / devicePixelRatio;
+
+      if (logicalSize.shortestSide < 600) {
+        debugPrint("📱 Using Mobile design size");
+        return const Size(428, 926); // Mobile
+      } else {
+        debugPrint("💻 Using Tablet design size");
+        return const Size(1024, 1366); // Tablet
+      }
+    } catch (e) {
+      debugPrint("⚠️ Failed to detect device size, using default mobile design. Error: $e");
+      return const Size(428, 926);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ScreenUtilInit(
-      designSize: const Size(
-        428,
-        926,
-      ), // Size used during UI design (e.g., iPhone 14 Pro)
+      designSize: _getDesignSize(),
       minTextAdapt: true,
       splitScreenMode: true,
       builder: (context, child) {
@@ -110,13 +135,13 @@ class ExpenseTrackerApp extends StatelessWidget {
               create: (context) => AnalyticsRepository(),
             ),
             RepositoryProvider<SettingsService>(
-              create: (context) => SettingsService(prefs: prefs),
+              create: (context) => SettingsService(prefs: widget.prefs),
             ),
           ],
           child: MultiBlocProvider(
             providers: [
               BlocProvider<ThemeBloc>(
-                create: (context) => ThemeBloc(prefs: prefs)..add(ThemeInitialized()),
+                create: (context) => ThemeBloc(prefs: widget.prefs)..add(ThemeInitialized()),
               ),
               BlocProvider<AuthBloc>(
                 create: (context) => AuthBloc(
@@ -139,15 +164,22 @@ class ExpenseTrackerApp extends StatelessWidget {
                 )..add(CurrencyLoadRequested()),
               ),
             ],
-            child: BlocBuilder<ThemeBloc, ThemeState>(
-              builder: (context, themeState) {
-                return MaterialApp.router(
-                  title: 'Transaction Tracker',
-                  debugShowCheckedModeBanner: false,
-                  theme: AppTheme.lightTheme,
-                  darkTheme: AppTheme.darkTheme,
-                  themeMode: themeState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
-                  routerConfig: AppRouter.createRouter(context.read<AuthBloc>()),
+            child: Builder(
+              builder: (context) {
+                // Initialize router only once with AuthBloc
+                _router ??= AppRouter.createRouter(context.read<AuthBloc>());
+                
+                return BlocBuilder<ThemeBloc, ThemeState>(
+                  builder: (context, themeState) {
+                    return MaterialApp.router(
+                      title: 'Transaction Tracker',
+                      debugShowCheckedModeBanner: false,
+                      theme: AppTheme.lightTheme,
+                      darkTheme: AppTheme.darkTheme,
+                      themeMode: themeState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+                      routerConfig: _router!,
+                    );
+                  },
                 );
               },
             ),

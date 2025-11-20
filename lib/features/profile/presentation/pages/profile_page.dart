@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
@@ -415,7 +416,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _shareProfile(UserModel user) async {
+  void _shareProfile(UserModel user, BuildContext shareContext) async {
     try {
       final profileText = '''
 🌟 Check out my Transaction Tracker profile!
@@ -427,11 +428,14 @@ ${user.email != null ? '📧 Email: ${user.email}' : '👤 Account Type: Guest U
 💰 Join me in tracking transactions and managing finances better!
 
 #TransactionTracker #FinanceManagement
-      ''';
+    ''';
+
+      final box = shareContext.findRenderObject() as RenderBox?;
 
       await Share.share(
         profileText,
         subject: '${user.name}\'s Transaction Tracker Profile',
+        sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
       );
     } catch (e) {
       if (mounted) {
@@ -439,14 +443,24 @@ ${user.email != null ? '📧 Email: ${user.email}' : '👤 Account Type: Guest U
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.error_outline, color: Colors.white),
-                const SizedBox(width: 12),
-                Text('Failed to share profile: $e'),
+                Icon(Icons.error_outline, color: Colors.white, size: 20.sp),
+                SizedBox(width: 12.w),
+                Flexible(
+                  child: Text(
+                    'Failed to share profile: $e',
+                    style: TextStyle(fontSize: 14.sp),
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
+                  ),
+                ),
               ],
             ),
             backgroundColor: Theme.of(context).colorScheme.error,
             behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            margin: EdgeInsets.all(12.w),
           ),
         );
       }
@@ -893,10 +907,12 @@ ${user.email != null ? '📧 Email: ${user.email}' : '👤 Account Type: Guest U
               ),
               SizedBox(width: 12.w),
               Expanded(
-                child: _buildActionButton(
-                  icon: Icons.share_outlined,
-                  label: 'Share',
-                  onTap: () => _shareProfile(user),
+                child: Builder(
+                  builder: (shareContext) => _buildActionButton(
+                    icon: Icons.share_outlined,
+                    label: 'Share',
+                    onTap: () => _shareProfile(user, shareContext),
+                  ),
                 ),
               ),
             ],
@@ -916,10 +932,12 @@ ${user.email != null ? '📧 Email: ${user.email}' : '👤 Account Type: Guest U
         ),
         SizedBox(width: 12.w),
         Expanded(
-          child: _buildActionButton(
-            icon: Icons.share_outlined,
-            label: 'Share',
-            onTap: () => _shareProfile(user),
+          child: Builder(
+            builder: (shareContext) => _buildActionButton(
+              icon: Icons.share_outlined,
+              label: 'Share',
+              onTap: () => _shareProfile(user, shareContext),
+            ),
           ),
         ),
       ],
@@ -1066,6 +1084,16 @@ ${user.email != null ? '📧 Email: ${user.email}' : '👤 Account Type: Guest U
     );
   }
 
+/* <<<<<<<<<<<<<<  ✨ Windsurf Command ⭐ >>>>>>>>>>>>>>>> */
+  /// Show a dialog to confirm logout action.
+  ///
+  /// The dialog will be showed with a title containing a logout icon and
+  /// a text asking for confirmation. If the user confirms, the dialog
+  /// will be closed and the logout action will be performed.
+  ///
+  /// The logout action is defined as requesting the authentication
+  /// bloc to log out the user and navigating to the login page.
+/* <<<<<<<<<<  e814e1fe-3042-4435-8cec-df66dcb1e06b  >>>>>>>>>>> */
   void _showLogoutDialog() {
     showDialog(
       context: context,
@@ -1098,6 +1126,7 @@ ${user.email != null ? '📧 Email: ${user.email}' : '👤 Account Type: Guest U
             onPressed: () {
               Navigator.of(context).pop();
               context.read<AuthBloc>().add(AuthLogoutRequested());
+              context.go('/login');
             },
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
